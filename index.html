@@ -1,35 +1,120 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Mi Tienda TV Box</title>
-<style>
-body {
-  background: #101827;
-  color: white;
-  font-family: Arial, sans-serif;
-  text-align: center;
-  padding: 25px;
-}
-h1 { color: #36c5f0; }
-.card {
-  background: #1e293b;
-  padding: 25px;
-  margin: 20px auto;
-  border-radius: 15px;
-  max-width: 400px;
-}
-p { color: #cbd5e1; }
-</style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Mi Tienda TV Box</title>
+  <style>
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background: #101827;
+      color: white;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+    }
+    .panel {
+      background: #1d293b;
+      padding: 30px;
+      border-radius: 16px;
+      width: 85%;
+      max-width: 400px;
+      text-align: center;
+    }
+    input, button {
+      box-sizing: border-box;
+      width: 100%;
+      padding: 14px;
+      margin-top: 12px;
+      border-radius: 8px;
+      font-size: 16px;
+    }
+    input {
+      border: 1px solid #526078;
+      background: #101827;
+      color: white;
+    }
+    button {
+      border: 0;
+      background: #1685ed;
+      color: white;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    #mensaje {
+      margin-top: 18px;
+      line-height: 1.5;
+    }
+  </style>
 </head>
 <body>
-<h1>MI TIENDA TV BOX</h1>
-<p>Bienvenido a nuestro catálogo de aplicaciones</p>
-<div class="card">
-<h2>Próximamente</h2>
-<p>Aquí estarán disponibles tus aplicaciones.</p>
-<p>Estamos preparando tu tienda.</p>
-</div>
+  <div class="panel">
+    <h1>MI TIENDA TV BOX</h1>
+    <p>Ingresa tu código para activar este dispositivo.</p>
+
+    <input id="codigo" type="text" placeholder="Código de activación">
+
+    <button id="activar" onclick="activarDispositivo()">
+      ACTIVAR DISPOSITIVO
+    </button>
+
+    <div id="mensaje"></div>
+  </div>
+
+  <script>
+    const FUNCION_URL = "https://nriovoxboonxhcugemtm.supabase.co/functions/v1/activar-tvbox";
+    const CLAVE_PUBLICA = "sb_publishable_Xz3ohGSSo6AVHd2AwnBNTQ_oHBsHj-G";
+
+    let identificador = localStorage.getItem("tvbox_id");
+
+    if (!identificador) {
+      identificador = crypto.randomUUID();
+      localStorage.setItem("tvbox_id", identificador);
+    }
+
+    async function activarDispositivo() {
+      const codigo = document.getElementById("codigo").value.trim();
+      const mensaje = document.getElementById("mensaje");
+      const boton = document.getElementById("activar");
+
+      if (!codigo) {
+        mensaje.textContent = "Ingresa tu código de activación.";
+        return;
+      }
+
+      boton.disabled = true;
+      mensaje.textContent = "Verificando código...";
+
+      try {
+        const respuesta = await fetch(FUNCION_URL, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "apikey": CLAVE_PUBLICA
+          },
+          body: JSON.stringify({
+            codigo: codigo,
+            identificador: identificador
+          })
+        });
+
+        const resultado = await respuesta.json();
+
+        if (resultado.ok) {
+          localStorage.setItem("tvbox_activo", "true");
+          mensaje.textContent = "¡Dispositivo activado correctamente!";
+        } else {
+          mensaje.textContent = resultado.mensaje || "No se pudo activar.";
+        }
+
+      } catch (error) {
+        mensaje.textContent = "No se pudo conectar. Inténtalo nuevamente.";
+      }
+
+      boton.disabled = false;
+    }
+  </script>
 </body>
 </html>
