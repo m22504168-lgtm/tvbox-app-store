@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Administración - Mi Tienda TV Box</title>
+  <style>
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      background: #101827;
+      color: white;
+      font-family: Arial, sans-serif;
+    }
+    .panel {
+      background: #1d293b;
+      padding: 30px;
+      border-radius: 16px;
+      width: 85%;
+      max-width: 380px;
+      text-align: center;
+    }
+    input, button {
+      box-sizing: border-box;
+      width: 100%;
+      padding: 14px;
+      margin-top: 12px;
+      border-radius: 8px;
+      font-size: 16px;
+    }
+    input {
+      background: #101827;
+      color: white;
+      border: 1px solid #526078;
+    }
+    button {
+      background: #1685ed;
+      color: white;
+      border: 0;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    #mensaje {
+      margin-top: 16px;
+    }
+  </style>
+</head>
+<body>
+  <div class="panel">
+    <h2>ADMINISTRACIÓN</h2>
+    <p>Mi Tienda TV Box</p>
+    <input type="email" id="correo" placeholder="Correo de administrador">
+    <input type="password" id="clave" placeholder="Contraseña">
+    <button onclick="ingresar()">INGRESAR</button>
+    <div id="mensaje"></div>
+  </div>
+
+  <script type="module">
+    import { createClient } from
+      "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm";
+
+    const SUPABASE_URL = "https://nriovoxboonxhcugemtm.supabase.co/rest/v1/";
+    const SUPABASE_KEY = "sb_publishable_Xz3ohGSSo6AVHd2AwnBNTQ_oHBsHj-G";
+
+    const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
+
+    window.ingresar = async function() {
+      const correo = document.getElementById("correo").value.trim();
+      const clave = document.getElementById("clave").value;
+      const mensaje = document.getElementById("mensaje");
+
+      mensaje.textContent = "Verificando acceso...";
+
+      const { data, error } = await supabase.auth.signInWithPassword({
+        email: correo,
+        password: clave
+      });
+
+      if (error) {
+        mensaje.textContent = "Correo o contraseña incorrectos.";
+        return;
+      }
+
+      const { data: perfil, error: perfilError } = await supabase
+        .from("perfiles")
+        .select("rol")
+        .eq("user_id", data.user.id)
+        .single();
+
+      if (perfilError || perfil.rol !== "admin") {
+        await supabase.auth.signOut();
+        mensaje.textContent = "No tienes permisos de administrador.";
+        return;
+      }
+
+      window.location.href = "panel.html";
+    };
+  </script>
+</body>
+</html>
