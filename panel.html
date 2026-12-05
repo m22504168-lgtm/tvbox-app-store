@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Panel - Mi Tienda TV Box</title>
+  <style>
+    body {
+      margin: 0;
+      padding: 24px;
+      background: #101827;
+      color: white;
+      font-family: Arial, sans-serif;
+    }
+    .contenedor {
+      max-width: 700px;
+      margin: auto;
+    }
+    .tarjeta {
+      background: #1d293b;
+      border-radius: 12px;
+      padding: 20px;
+      margin-bottom: 18px;
+    }
+    input, button {
+      box-sizing: border-box;
+      width: 100%;
+      padding: 13px;
+      margin-top: 10px;
+      border-radius: 7px;
+      font-size: 16px;
+    }
+    input {
+      background: #101827;
+      border: 1px solid #526078;
+      color: white;
+    }
+    button {
+      border: 0;
+      background: #1685ed;
+      color: white;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    button.secundario {
+      background: #526078;
+    }
+    #contenido {
+      display: none;
+    }
+    #mensaje {
+      margin-top: 12px;
+    }
+  </style>
+</head>
+<body>
+<div class="contenedor">
+  <h1>Mi Tienda TV Box</h1>
+  <h2>Panel de administración</h2>
+
+  <div class="tarjeta" id="acceso">
+    <h3>Verificar sesión</h3>
+    <p>Inicia sesión desde la página de administración.</p>
+    <button onclick="verificarSesion()">VERIFICAR ACCESO</button>
+    <button class="secundario" onclick="cerrarSesion()">CERRAR SESIÓN</button>
+    <div id="mensaje"></div>
+  </div>
+
+  <div id="contenido">
+    <div class="tarjeta">
+      <h3>Crear cliente</h3>
+      <input id="nombre" placeholder="Nombre del cliente">
+      <input id="maximo" type="number" min="1" value="2" placeholder="Máximo de dispositivos">
+      <button onclick="crearCliente()">CREAR CLIENTE</button>
+    </div>
+
+    <div class="tarjeta">
+      <h3>Clientes registrados</h3>
+      <button onclick="cargarClientes()">ACTUALIZAR LISTA</button>
+      <div id="lista"></div>
+    </div>
+  </div>
+</div>
+
+<script type="module">
+  import { createClient } from
+    "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm";
+
+  const SUPABASE_URL = "https://nriovoxboonxhcugemtm.supabase.co/rest/v1/";
+  const SUPABASE_KEY = "sb_publishable_Xz3ohGSSo6AVHd2AwnBNTQ_oHBsHj-G";
+
+  const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
+
+  async function verificarSesion() {
+    const mensaje = document.getElementById("mensaje");
+    const { data: sesion } = await supabase.auth.getSession();
+
+    if (!sesion.session) {
+      mensaje.textContent = "Primero debes iniciar sesión en administración.";
+      return;
+    }
+
+    const { data: perfil, error } = await supabase
+      .from("perfiles")
+      .select("rol")
+      .eq("user_id", sesion.session.user.id)
+      .single();
+
+    if (error || !perfil || perfil.rol !== "admin") {
+      mensaje.textContent = "Acceso denegado.";
+      return;
+    }
+
+    document.getElementById("contenido").style.display = "block";
+    mensaje.textContent = "Acceso autorizado.";
+    cargarClientes();
+  }
+
+  async function crearCliente() {
+    const nombre = document.getElementById("nombre").value.trim();
+    const maximo = Number(document.getElementById("maximo").value);
+    const mensaje = document.getElementById("mensaje");
+
+    if (!nombre || !Number.isInteger(maximo) || maximo < 1) {
+      mensaje.textContent = "Completa el nombre y un límite válido.";
+      return;
+    }
+
+    const { data, error } = await supabase
+      .from("clientes")
+      .insert({ nombre, activo: true })
+      .select()
+      .single();
+
+    if (error) {
+      mensaje.textContent = "No se pudo crear el cliente.";
+      return;
+    }
+
+    mensaje.textContent = "Cliente creado. ID: " + data.id +
+      ". El límite se aplicará al crear su código.";
+    document.getElementById("nombre").value = "";
+    cargarClientes();
+  }
+
+  async function cargarClientes() {
+    const lista = document.getElementById("lista");
+    lista.textContent = "Cargando...";
+
+    const { data, error } = await supabase
+      .from("clientes")
+      .select("id,nombre,activo,creado_en")
+      .order("creado_en", { ascending: false });
+
+    if (error) {
+      lista.textContent = "No se pudo cargar la lista.";
+      return;
+    }
+
+    lista.innerHTML = "";
+
+    if (!data.length) {
+      lista.textContent = "Todavía no hay clientes.";
+      return;
+    }
+
+    data.forEach(cliente => {
+      const item = document.createElement("div");
+      item.style.padding = "12px 0";
+      item.style.borderBottom = "1px solid #526078";
+      item.textContent = cliente.nombre +
+        " — " + (cliente.activo ? "Activo" : "Desactivado");
+      lista.appendChild(item);
+    });
+  }
+
+  async function cerrarSesion() {
+    await supabase.auth.signOut();
+    document.getElementById("contenido").style.display = "none";
+    document.getElementById("mensaje").textContent = "Sesión cerrada.";
+  }
+
+  window.verificarSesion = verificarSesion;
+  window.crearCliente = crearCliente;
+  window.cargarClientes = cargarClientes;
+  window.cerrarSesion = cerrarSesion;
+</script>
+</body>
+</html>
