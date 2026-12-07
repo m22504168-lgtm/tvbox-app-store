@@ -118,7 +118,7 @@
    const LISTAR_APLICACIONES_URL = "https://nriovoxboonxhcugemtm.supabase.co/functions/v1/listar-aplicaciones";
 
 async function cargarAplicacionesAutorizadas() {
-  const identificador = localStorage.getItem("tvbox_id");
+  const identificador = localStorage.getItem("TVBox_ID");
 
   if (!identificador) return;
 
@@ -191,7 +191,7 @@ async function cargarAplicacionesAutorizadas() {
 }
 
 const esperaActivacion = setInterval(() => {
-  if (localStorage.getItem("tvbox_id")) {
+  if (localStorage.getItem("TVBox_ID")) {
     clearInterval(esperaActivacion);
     cargarAplicacionesAutorizadas();
   }
