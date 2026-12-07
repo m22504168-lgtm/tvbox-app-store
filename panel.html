@@ -3,17 +3,21 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Panel - Mi Tienda TV Box</title>
+<title>Mi Tienda TV Box - Administración</title>
 <style>
 body{margin:0;padding:24px;background:#101827;color:white;font-family:Arial,sans-serif}
-.contenedor{max-width:700px;margin:auto}
+.contenedor{max-width:760px;margin:auto}
 .tarjeta{background:#1d293b;border-radius:12px;padding:20px;margin-bottom:18px}
 input,button,select{box-sizing:border-box;width:100%;padding:13px;margin-top:10px;border-radius:7px;font-size:16px}
 input,select{background:#101827;border:1px solid #526078;color:white}
 button{border:0;background:#1685ed;color:white;font-weight:bold;cursor:pointer}
 .secundario{background:#526078}
 #contenido{display:none}
-#mensaje,#codigoGenerado{margin-top:12px;overflow-wrap:anywhere}
+.mensaje{margin-top:12px;overflow-wrap:anywhere}
+.aplicacion{padding:14px 0;border-bottom:1px solid #526078}
+.aplicacion label{display:flex;align-items:center;gap:12px}
+.aplicacion input{width:22px;height:22px;margin:0}
+.estado{color:#9ee6ad;font-size:13px}
 </style>
 </head>
 <body>
@@ -22,37 +26,56 @@ button{border:0;background:#1685ed;color:white;font-weight:bold;cursor:pointer}
 <h2>Panel de administración</h2>
 
 <div class="tarjeta">
-<h3>Verificar sesión</h3>
-<p>Inicia sesión desde la página de administración.</p>
+<h3>Acceso de administrador</h3>
 <button onclick="verificarSesion()">VERIFICAR ACCESO</button>
 <button class="secundario" onclick="cerrarSesion()">CERRAR SESIÓN</button>
-<div id="mensaje"></div>
+<div id="mensaje" class="mensaje"></div>
 </div>
 
-<div id="contenido">
+<div id="contenido" style="display:none">
+
 <div class="tarjeta">
 <h3>Crear cliente</h3>
 <input id="nombre" placeholder="Nombre del cliente">
-<input id="maximo" type="number" min="1" value="2" placeholder="Máximo de dispositivos">
 <button onclick="crearCliente()">CREAR CLIENTE</button>
 </div>
 
 <div class="tarjeta">
 <h3>Crear código de activación</h3>
-<p>Selecciona el cliente y establece cuántos TV Box podrá activar.</p>
 <select id="clienteCodigo">
 <option value="">Seleccionar cliente</option>
 </select>
 <input id="limiteCodigo" type="number" min="1" value="2" placeholder="Máximo de dispositivos">
 <button onclick="crearCodigo()">GENERAR CÓDIGO</button>
-<div id="codigoGenerado"></div>
+<div id="codigoGenerado" class="mensaje"></div>
+</div>
+
+<div class="tarjeta">
+<h3>Agregar aplicación al catálogo</h3>
+<input id="appNombre" placeholder="Nombre de la aplicación">
+<input id="appVersion" placeholder="Versión (opcional)">
+<input id="appDescripcion" placeholder="Descripción (opcional)">
+<input id="appEnlace" type="url" placeholder="Enlace de descarga del APK">
+<button onclick="crearAplicacion()">AGREGAR APLICACIÓN</button>
+<div id="mensajeApp" class="mensaje"></div>
+</div>
+
+<div class="tarjeta">
+<h3>Permisos de aplicaciones por cliente</h3>
+<p>Selecciona un cliente para administrar qué aplicaciones puede descargar.</p>
+<select id="clientePermisos">
+<option value="">Seleccionar cliente</option>
+</select>
+<button onclick="cargarPermisos()">VER APLICACIONES</button>
+<div id="listaPermisos" class="mensaje"></div>
 </div>
 
 <div class="tarjeta">
 <h3>Clientes registrados</h3>
 <button onclick="cargarClientes()">ACTUALIZAR LISTA</button>
-<div id="lista"></div>
+<div id="listaClientes"></div>
 </div>
+
 </div>
 </div>
 
@@ -60,30 +83,41 @@ button{border:0;background:#1685ed;color:white;font-weight:bold;cursor:pointer}
 import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm";
 
 const SUPABASE_URL = "https://nriovoxboonxhcugemtm.supabase.co";
-const SUPABASE_KEY = "sb_publishable_Xz3ohGSSo6AVHd2AwnBNTQ_oHBsHj-G";
+const SUPABASE_KEY = "sb_publishable_Xz3ohGSSo6AVHd2AwnBNTQ_oBSHj-G";
 const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
 
 async function verificarSesion(){
 const mensaje=document.getElementById("mensaje");
 const {data:sesion}=await supabase.auth.getSession();
-if(!sesion.session){mensaje.textContent="Primero debes iniciar sesión en administración.";return;}
-const {data:perfil,error}=await supabase.from("perfiles").select("rol").eq("user_id",sesion.session.user.id).single();
-if(error||!perfil||perfil.rol!=="admin"){mensaje.textContent="Acceso denegado.";return;}
+if(!sesion.session){
+mensaje.textContent="Primero debes iniciar sesión en administración.";
+return;
+}
+const {data:perfil,error}=await supabase.from("perfiles")
+.select("rol").eq("user_id",sesion.session.user.id).single();
+
+if(error||!perfil||perfil.rol!=="admin"){
+mensaje.textContent="Acceso denegado.";
+return;
+}
 document.getElementById("contenido").style.display="block";
 mensaje.textContent="Acceso autorizado.";
-cargarClientes();
+await cargarClientes();
 }
 
 async function crearCliente(){
 const nombre=document.getElementById("nombre").value.trim();
-const maximo=Number(document.getElementById("maximo").value);
 const mensaje=document.getElementById("mensaje");
-if(!nombre||!Number.isInteger(maximo)||maximo<1){mensaje.textContent="Completa el nombre y un límite válido.";return;}
-const {data,error}=await supabase.from("clientes").insert({nombre,activo:true}).select().single();
-if(error){mensaje.textContent="No se pudo crear el cliente: "+error.message;return;}
+if(!nombre){mensaje.textContent="Escribe el nombre del cliente.";return;}
+
+const {data,error}=await supabase.from("clientes")
+.insert({nombre,activo:true}).select().single();
+
+if(error){mensaje.textContent="Error al crear cliente: "+error.message;return;}
+
 mensaje.textContent="Cliente creado correctamente. ID: "+data.id;
 document.getElementById("nombre").value="";
-cargarClientes();
+await cargarClientes();
 }
 
 function generarCodigo(){
@@ -100,8 +134,11 @@ const clienteId=document.getElementById("clienteCodigo").value;
 const limite=Number(document.getElementById("limiteCodigo").value);
 const salida=document.getElementById("codigoGenerado");
 salida.textContent="";
-if(!clienteId){salida.textContent="Primero selecciona un cliente.";return;}
-if(!Number.isInteger(limite)||limite<1){salida.textContent="Ingresa un límite válido.";return;}
+
+if(!clienteId){salida.textContent="Selecciona un cliente.";return;}
+if(!Number.isInteger(limite)||limite<1){
+salida.textContent="Ingresa un límite válido.";return;
+}
 
 const codigo=generarCodigo();
 const bytes=new TextEncoder().encode(codigo.trim().toUpperCase());
@@ -116,37 +153,143 @@ max_dispositivos:limite,
 activo:true
 });
 
-if(error){salida.textContent="No se pudo crear el código: "+error.message;return;}
+if(error){salida.textContent="Error al generar código: "+error.message;return;}
 
-salida.textContent="CÓDIGO GENERADO: "+codigo+" — Guárdalo ahora. No volverá a mostrarse.";
+salida.textContent="CÓDIGO GENERADO: "+codigo+" ";
 const boton=document.createElement("button");
 boton.textContent="COPIAR CÓDIGO";
 boton.onclick=()=>navigator.clipboard.writeText(codigo);
-salida.appendChild(document.createElement("br"));
 salida.appendChild(boton);
 }
 
+async function crearAplicacion(){
+const nombre=document.getElementById("appNombre").value.trim();
+const version=document.getElementById("appVersion").value.trim();
+const descripcion=document.getElementById("appDescripcion").value.trim();
+const enlace=document.getElementById("appEnlace").value.trim();
+const mensaje=document.getElementById("mensajeApp");
+
+if(!nombre||!enlace){mensaje.textContent="Completa el nombre y el enlace de descarga.";return;}
+
+try{new URL(enlace);}catch(e){
+mensaje.textContent="El enlace no parece válido.";return;
+}
+
+const {error}=await supabase.from("aplicaciones").insert({
+nombre,
+version:version||null,
+descripcion:descripcion||null,
+enlace_descarga:enlace,
+activo:true
+});
+
+if(error){mensaje.textContent="Error al agregar aplicación: "+error.message;return;}
+
+mensaje.textContent="Aplicación agregada correctamente.";
+document.getElementById("appNombre").value="";
+document.getElementById("appVersion").value="";
+document.getElementById("appDescripcion").value="";
+document.getElementById("appEnlace").value="";
+await cargarPermisos();
+}
+
 async function cargarClientes(){
-const lista=document.getElementById("lista");
-const selector=document.getElementById("clienteCodigo");
-lista.textContent="Cargando...";
-const {data,error}=await supabase.from("clientes").select("id,nombre,activo,creado_en").order("creado_en",{ascending:false});
-if(error){lista.textContent="No se pudo cargar la lista: "+error.message;return;}
+const {data,error}=await supabase.from("clientes")
+.select("id,nombre,activo,creado_en")
+.order("creado_en",{ascending:false});
+
+const lista=document.getElementById("listaClientes");
+const selectCodigo=document.getElementById("clienteCodigo");
+const selectPermisos=document.getElementById("clientePermisos");
+
+if(error){lista.textContent="Error al cargar clientes: "+error.message;return;}
+
+selectCodigo.innerHTML='<option value="">Seleccionar cliente</option>';
+selectPermisos.innerHTML='<option value="">Seleccionar cliente</option>';
 lista.textContent="";
-selector.innerHTML='<option value="">Seleccionar cliente</option>';
+
 if(!data.length){lista.textContent="Todavía no hay clientes.";return;}
+
 data.forEach(cliente=>{
 const item=document.createElement("div");
-item.style.padding="12px 0";
-item.style.borderBottom="1px solid #526078";
+item.className="aplicacion";
 item.textContent=cliente.nombre+" — "+(cliente.activo?"Activo":"Desactivado");
 lista.appendChild(item);
+
 if(cliente.activo){
+for(const selector of [selectCodigo,selectPermisos]){
 const opcion=document.createElement("option");
 opcion.value=cliente.id;
 opcion.textContent=cliente.nombre;
 selector.appendChild(opcion);
 }
+}
+});
+}
+
+async function cargarPermisos(){
+const clienteId=document.getElementById("clientePermisos").value;
+const lista=document.getElementById("listaPermisos");
+lista.textContent="";
+
+if(!clienteId){lista.textContent="Selecciona un cliente primero.";return;}
+
+const {data:apps,error:errApps}=await supabase.from("aplicaciones")
+.select("id,nombre,descripcion,version,activo")
+.eq("activo",true).order("nombre");
+
+if(errApps){lista.textContent="Error al cargar aplicaciones: "+errApps.message;return;}
+
+const {data:permisos,error:errPermisos}=await supabase.from("cliente_aplicaciones")
+.select("aplicacion_id,permitido").eq("cliente_id",clienteId);
+
+if(errPermisos){lista.textContent="Error al cargar permisos: "+errPermisos.message;return;}
+
+if(!apps.length){lista.textContent="Todavía no has agregado aplicaciones al catálogo.";return;}
+
+apps.forEach(app=>{
+const permiso=permisos.find(p=>p.aplicacion_id===app.id);
+const autorizado=permiso?permiso.permitido:false;
+
+const contenedor=document.createElement("div");
+contenedor.className="aplicacion";
+
+const label=document.createElement("label");
+const checkbox=document.createElement("input");
+checkbox.type="checkbox";
+checkbox.checked=autorizado;
+
+const texto=document.createElement("span");
+texto.textContent=app.nombre+(app.version?" — "+app.version:"");
+
+label.appendChild(checkbox);
+label.appendChild(texto);
+contenedor.appendChild(label);
+
+const estado=document.createElement("div");
+estado.className="estado";
+estado.textContent=autorizado?"Autorizada para este cliente":"Bloqueada para este cliente";
+contenedor.appendChild(estado);
+
+checkbox.addEventListener("change",async()=>{
+checkbox.disabled=true;
+const {error}=await supabase.from("cliente_aplicaciones").upsert({
+cliente_id:clienteId,
+aplicacion_id:app.id,
+permitido:checkbox.checked
+},{onConflict:"cliente_id,aplicacion_id"});
+
+if(error){
+checkbox.checked=!checkbox.checked;
+estado.textContent="Error al guardar: "+error.message;
+}else{
+estado.textContent=checkbox.checked?
+"Autorizada para este cliente":"Bloqueada para este cliente";
+}
+checkbox.disabled=false;
+});
+
+lista.appendChild(contenedor);
 });
 }
 
@@ -159,7 +302,9 @@ document.getElementById("mensaje").textContent="Sesión cerrada.";
 window.verificarSesion=verificarSesion;
 window.crearCliente=crearCliente;
 window.crearCodigo=crearCodigo;
+window.crearAplicacion=crearAplicacion;
 window.cargarClientes=cargarClientes;
+window.cargarPermisos=cargarPermisos;
 window.cerrarSesion=cerrarSesion;
 </script>
 </body>
