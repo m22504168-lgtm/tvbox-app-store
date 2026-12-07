@@ -191,7 +191,7 @@ async function cargarAplicacionesAutorizadas() {
 }
 
 const esperaActivacion = setInterval(() => {
-  if (localStorage.getItem("TVBox_ID")) {
+  if (localStorage.getItem("TVBox activo") === "true" && localStorage.getItem("TVBox ID")) {
     clearInterval(esperaActivacion);
     cargarAplicacionesAutorizadas();
   }
