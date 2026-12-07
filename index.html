@@ -60,7 +60,7 @@
       ACTIVAR DISPOSITIVO
     </button>
 
-    <div id="mensaje"></div>
+    <div id="mensaje"></div> 
   </div>
 
   <script>
@@ -115,6 +115,88 @@
 
       boton.disabled = false;
     }
+   const LISTAR_APLICACIONES_URL = "https://nriovoxboonxhcugemtm.supabase.co/functions/v1/listar-aplicaciones";
+
+async function cargarAplicacionesAutorizadas() {
+  const identificador = localStorage.getItem("tvbox_id");
+
+  if (!identificador) return;
+
+  let catalogo = document.getElementById("catalogo-autorizado");
+
+  if (!catalogo) {
+    catalogo = document.createElement("div");
+    catalogo.id = "catalogo-autorizado";
+    catalogo.className = "panel";
+    document.body.appendChild(catalogo);
+  }
+
+  catalogo.textContent = "Cargando aplicaciones...";
+
+  try {
+    const respuesta = await fetch(LISTAR_APLICACIONES_URL, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "apikey": CLAVE_PUBLICA,
+        "Authorization": "Bearer " + CLAVE_PUBLICA
+      },
+      body: JSON.stringify({ identificador })
+    });
+
+    const resultado = await respuesta.json();
+
+    if (!respuesta.ok) {
+      throw new Error(resultado.error || "No se pudieron consultar las aplicaciones");
+    }
+
+    catalogo.replaceChildren();
+
+    const titulo = document.createElement("h2");
+    titulo.textContent = "Mis aplicaciones autorizadas";
+    catalogo.appendChild(titulo);
+
+    if (!resultado.aplicaciones || resultado.aplicaciones.length === 0) {
+      catalogo.appendChild(document.createTextNode("No tienes aplicaciones autorizadas."));
+      return;
+    }
+
+    resultado.aplicaciones.forEach((app) => {
+      const elemento = document.createElement("div");
+      const nombre = document.createElement("h3");
+      nombre.textContent = app.nombre;
+
+      const version = document.createElement("p");
+      version.textContent = "Versión: " + (app.version || "No especificada");
+
+      elemento.appendChild(nombre);
+      elemento.appendChild(version);
+
+      if (app.enlace_descarga) {
+        const enlace = document.createElement("a");
+        enlace.textContent = "Descargar aplicación";
+        enlace.href = app.enlace_descarga;
+        enlace.target = "_blank";
+        enlace.rel = "noopener noreferrer";
+        elemento.appendChild(enlace);
+      }
+
+      catalogo.appendChild(elemento);
+    });
+
+  } catch (error) {
+    console.error(error);
+    catalogo.textContent = "No se pudieron cargar las aplicaciones. Intenta nuevamente.";
+  }
+}
+
+const esperaActivacion = setInterval(() => {
+  if (localStorage.getItem("tvbox_id")) {
+    clearInterval(esperaActivacion);
+    cargarAplicacionesAutorizadas();
+  }
+}, 1500);
+    
   </script>
 </body>
 </html>
