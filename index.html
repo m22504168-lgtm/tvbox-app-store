@@ -103,7 +103,7 @@
         const resultado = await respuesta.json();
 
         if (resultado.ok) {
-          localStorage.setItem("tvbox_activo", "true");
+          localStorage.setItem("TVBox_activo", "true");
           mensaje.textContent = "¡Dispositivo activado correctamente!";
         } else {
           mensaje.textContent = resultado.mensaje || "No se pudo activar.";
