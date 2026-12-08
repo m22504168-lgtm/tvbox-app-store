@@ -233,7 +233,37 @@ if(!data.length){lista.textContent="Todavía no hay clientes.";return;}
 data.forEach(cliente=>{
 const item=document.createElement("div");
 item.className="aplicacion";
-item.textContent=cliente.nombre+" — "+(cliente.activo?"Activo":"Desactivado");
+
+const nombre=document.createElement("div");
+nombre.textContent=cliente.nombre+" — "+(cliente.activo?"Activo":"Desactivado");
+item.appendChild(nombre);
+
+const boton=document.createElement("button");
+boton.textContent="ELIMINAR CLIENTE";
+boton.style.background="#b42318";
+
+boton.onclick=async()=>{
+const confirmar=confirm("¿Eliminar permanentemente al cliente "+cliente.nombre+"? Se borrarán sus códigos, TV Box y permisos. Esta acción no se puede deshacer.");
+
+if(!confirmar)return;
+
+boton.disabled=true;
+boton.textContent="ELIMINANDO...";
+
+const {error:errorEliminar}=await supabase.rpc("eliminar_cliente",{p_cliente_id:cliente.id});
+
+if(errorEliminar){
+boton.disabled=false;
+boton.textContent="ELIMINAR CLIENTE";
+alert("No se pudo eliminar el cliente: "+errorEliminar.message);
+return;
+}
+
+alert("Cliente eliminado correctamente.");
+await cargarClientes();
+};
+
+item.appendChild(boton);
 lista.appendChild(item);
 
 if(cliente.activo){
@@ -246,7 +276,7 @@ selector.appendChild(opcion);
 }
 });
 }
-
+  
 async function cargarPermisos(){
 const clienteId=document.getElementById("clientePermisos").value;
 const lista=document.getElementById("listaPermisos");
