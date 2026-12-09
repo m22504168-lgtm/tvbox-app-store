@@ -655,8 +655,7 @@ return;
 }
 
 mensaje.textContent="¡Venta registrada y aplicaciones autorizadas correctamente!";
-await cargarHistorialVentas();
-  
+await cargarHistorialVentas(); 
 document.getElementById("ventaMonto").value="";
 document.getElementById("ventaNotas").value="";
 document.querySelectorAll(".ventaAppCheck").forEach(c=>c.checked=false);
