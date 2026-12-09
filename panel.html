@@ -171,7 +171,9 @@ if(error){mensaje.textContent="Error al crear cliente: "+error.message;return;}
 mensaje.textContent="Cliente creado correctamente. ID: "+data.id;
 document.getElementById("nombre").value="";
 await cargarClientes();
+await cargarFormularioVenta();
 }
+
 
 function generarCodigo(){
 const caracteres="ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
@@ -1884,6 +1886,7 @@ document.getElementById("mensaje").textContent="Sesión cerrada.";
 
 window.verificarSesion=verificarSesion;
 window.crearCliente=crearCliente;
+window.registrarVentaPanel=registrarVentaPanel; 
 window.crearCodigo=crearCodigo;
 window.crearAplicacion=crearAplicacion;
 window.cargarClientes=cargarClientes;
