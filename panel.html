@@ -559,14 +559,6 @@ async function mostrarAplicacionesDispositivo(dispositivoId,modoIndividual){
     lista.appendChild(contenedor);
   });
 }
-if(error||!perfil||perfil.rol!=="admin"){
-mensaje.textContent="Acceso denegado: " + (error ? error.message : !perfil ? "No se encontró el perfil." : "El rol encontrado es: " + perfil.rol);
-return;
-}
-document.getElementById("contenido").style.display="block";
-mensaje.textContent="Acceso autorizado.";
-await cargarClientes();
-}
 
 async function crearCliente(){
 const nombre=document.getElementById("nombre").value.trim();
