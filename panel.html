@@ -171,7 +171,6 @@ if(error){mensaje.textContent="Error al crear cliente: "+error.message;return;}
 mensaje.textContent="Cliente creado correctamente. ID: "+data.id;
 document.getElementById("nombre").value="";
 await cargarClientes();
-await cargarFormularioVenta();
 }
 
 
