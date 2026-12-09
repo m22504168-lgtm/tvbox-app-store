@@ -1373,46 +1373,509 @@ async function mostrarAplicacionesDispositivo(dispositivoId,modoIndividual){
     lista.appendChild(contenedor);
   });
 }
-
-async function cerrarSesion(){
-await supabase.auth.signOut();
-document.getElementById("contenido").style.display="none";
-document.getElementById("mensaje").textContent="Sesión cerrada.";
+if(error||!perfil||perfil.rol!=="admin"){
+mensaje.textContent="Acceso denegado: " + (error ? error.message : !perfil ? "No se encontró el perfil." : "El rol encontrado es: " + perfil.rol);
+return;
+}
+document.getElementById("contenido").style.display="block";
+mensaje.textContent="Acceso autorizado.";
+await cargarClientes();
 }
 
-window.verificarSesion=verificarSesion;
-window.crearCliente=crearCliente;
-window.crearCodigo=crearCodigo;
-window.crearAplicacion=crearAplicacion;
-window.cargarClientes=cargarClientes;
-window.cargarPermisos=cargarPermisos;
-window.cargarDispositivosCliente=cargarDispositivosCliente;
-window.cargarPermisosDispositivo=cargarPermisosDispositivo;
-window.cambiarModoDispositivo=cambiarModoDispositivo;
-window.cerrarSesion=cerrarSesion;
-</script>
-</body>
-</html>
+async function crearCliente(){
+const nombre=document.getElementById("nombre").value.trim();
+const mensaje=document.getElementById("mensaje");
+if(!nombre){mensaje.textContent="Escribe el nombre del cliente.";return;}
 
-async function cerrarSesion(){
-await supabase.auth.signOut();
-document.getElementById("contenido").style.display="none";
-document.getElementById("mensaje").textContent="Sesión cerrada.";
+const {data,error}=await supabase.from("clientes")
+.insert({nombre,activo:true}).select().single();
+
+if(error){mensaje.textContent="Error al crear cliente: "+error.message;return;}
+
+mensaje.textContent="Cliente creado correctamente. ID: "+data.id;
+document.getElementById("nombre").value="";
+await cargarClientes();
 }
 
-window.verificarSesion=verificarSesion;
-window.crearCliente=crearCliente;
-window.crearCodigo=crearCodigo;
-window.crearAplicacion=crearAplicacion;
-window.cargarClientes=cargarClientes;
-window.cargarPermisos=cargarPermisos;
-window.cargarDispositivosCliente=cargarDispositivosCliente;
-window.cargarPermisosDispositivo=cargarPermisosDispositivo;
-window.cambiarModoDispositivo=cambiarModoDispositivo;
-window.cerrarSesion=cerrarSesion;
-</script>
-</body>
-</html>
+function generarCodigo(){
+const caracteres="ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+const valores=new Uint32Array(8);
+crypto.getRandomValues(valores);
+let parte="";
+for(let i=0;i<8;i++)parte+=caracteres[valores[i]%caracteres.length];
+return "TVB-"+parte.slice(0,4)+"-"+parte.slice(4);
+}
+
+async function crearCodigo(){
+const clienteId=document.getElementById("clienteCodigo").value;
+const limite=Number(document.getElementById("limiteCodigo").value);
+const salida=document.getElementById("codigoGenerado");
+salida.textContent="";
+
+if(!clienteId){salida.textContent="Selecciona un cliente.";return;}
+if(!Number.isInteger(limite)||limite<1){
+salida.textContent="Ingresa un límite válido.";return;
+}
+
+const codigo=generarCodigo();
+const bytes=new TextEncoder().encode(codigo.trim().toUpperCase());
+const hashBuffer=await crypto.subtle.digest("SHA-256",bytes);
+const hashArray=Array.from(new Uint8Array(hashBuffer));
+const codigoHash=hashArray.map(b=>b.toString(16).padStart(2,"0")).join("");
+
+const {error}=await supabase.from("codigos").insert({
+codigo_hash:codigoHash,
+cliente_id:clienteId,
+max_dispositivos:limite,
+activo:true
+});
+
+if(error){salida.textContent="Error al generar código: "+error.message;return;}
+
+salida.textContent="CÓDIGO GENERADO: "+codigo+" ";
+const boton=document.createElement("button");
+boton.textContent="COPIAR CÓDIGO";
+boton.onclick=()=>navigator.clipboard.writeText(codigo);
+salida.appendChild(boton);
+}
+
+async function crearAplicacion(){
+const nombre=document.getElementById("appNombre").value.trim();
+const version=document.getElementById("appVersion").value.trim();
+const descripcion=document.getElementById("appDescripcion").value.trim();
+const enlace=document.getElementById("appEnlace").value.trim();
+const mensaje=document.getElementById("mensajeApp");
+
+if(!nombre||!enlace){mensaje.textContent="Completa el nombre y el enlace de descarga.";return;}
+
+try{new URL(enlace);}catch(e){
+mensaje.textContent="El enlace no parece válido.";return;
+}
+
+const {error}=await supabase.from("aplicaciones").insert({
+nombre,
+version:version||null,
+descripcion:descripcion||null,
+enlace_descarga:enlace,
+activo:true
+});
+
+if(error){mensaje.textContent="Error al agregar aplicación: "+error.message;return;}
+
+mensaje.textContent="Aplicación agregada correctamente.";
+document.getElementById("appNombre").value="";
+document.getElementById("appVersion").value="";
+document.getElementById("appDescripcion").value="";
+document.getElementById("appEnlace").value="";
+await cargarPermisos();
+}
+
+async function cargarClientes(){
+const {data,error}=await supabase.from("clientes")
+.select("id,nombre,activo,creado_en")
+.order("creado_en",{ascending:false});
+
+const lista=document.getElementById("listaClientes");
+const selectCodigo=document.getElementById("clienteCodigo");
+const selectPermisos=document.getElementById("clientePermisos");
+const selectDispositivos=document.getElementById("clienteDispositivos");
+
+if(error){lista.textContent="Error al cargar clientes: "+error.message;return;}
+
+selectCodigo.innerHTML='<option value="">Seleccionar cliente</option>';
+selectPermisos.innerHTML='<option value="">Seleccionar cliente</option>';
+selectDispositivos.innerHTML='<option value="">Seleccionar cliente</option>';
+lista.textContent="";
+
+if(!data.length){lista.textContent="Todavía no hay clientes.";return;}
+
+data.forEach(cliente=>{
+const item=document.createElement("div");
+item.className="aplicacion";
+
+const nombre=document.createElement("div");
+nombre.textContent=cliente.nombre+" — "+(cliente.activo?"Activo":"Desactivado");
+item.appendChild(nombre);
+
+const boton=document.createElement("button");
+boton.textContent="ELIMINAR CLIENTE";
+boton.style.background="#b42318";
+
+boton.onclick=async()=>{
+const confirmar=confirm("¿Eliminar permanentemente al cliente "+cliente.nombre+"? Se borrarán sus códigos, TV Box y permisos. Esta acción no se puede deshacer.");
+
+if(!confirmar)return;
+
+boton.disabled=true;
+boton.textContent="ELIMINANDO...";
+
+const {error:errorEliminar}=await supabase.rpc("eliminar_cliente",{p_cliente_id:cliente.id});
+
+if(errorEliminar){
+boton.disabled=false;
+boton.textContent="ELIMINAR CLIENTE";
+alert("No se pudo eliminar el cliente: "+errorEliminar.message);
+return;
+}
+
+alert("Cliente eliminado correctamente.");
+await cargarClientes();
+};
+
+item.appendChild(boton);
+lista.appendChild(item);
+
+if(cliente.activo){
+for(const selector of [selectCodigo,selectPermisos,selectDispositivos]){
+const opcion=document.createElement("option");
+opcion.value=cliente.id;
+opcion.textContent=cliente.nombre;
+selector.appendChild(opcion);
+}
+}
+});
+}
+  
+async function cargarPermisos(){
+const clienteId=document.getElementById("clientePermisos").value;
+const lista=document.getElementById("listaPermisos");
+lista.textContent="";
+
+if(!clienteId){lista.textContent="Selecciona un cliente primero.";return;}
+
+const {data:apps,error:errApps}=await supabase.from("aplicaciones")
+.select("id,nombre,descripcion,version,activo")
+.eq("activo",true).order("nombre");
+
+if(errApps){lista.textContent="Error al cargar aplicaciones: "+errApps.message;return;}
+
+const {data:permisos,error:errPermisos}=await supabase.from("cliente_aplicaciones")
+.select("aplicacion_id,permitido").eq("cliente_id",clienteId);
+
+if(errPermisos){lista.textContent="Error al cargar permisos: "+errPermisos.message;return;}
+
+if(!apps.length){lista.textContent="Todavía no has agregado aplicaciones al catálogo.";return;}
+
+apps.forEach(app=>{
+const permiso=permisos.find(p=>p.aplicacion_id===app.id);
+const autorizado=permiso?permiso.permitido:false;
+
+const contenedor=document.createElement("div");
+contenedor.className="aplicacion";
+
+const label=document.createElement("label");
+const checkbox=document.createElement("input");
+checkbox.type="checkbox";
+checkbox.checked=autorizado;
+
+const texto=document.createElement("span");
+texto.textContent=app.nombre+(app.version?" — "+app.version:"");
+
+label.appendChild(checkbox);
+label.appendChild(texto);
+contenedor.appendChild(label);
+
+const estado=document.createElement("div");
+estado.className="estado";
+estado.textContent=autorizado?"Autorizada para este cliente":"Bloqueada para este cliente";
+contenedor.appendChild(estado);
+
+checkbox.addEventListener("change",async()=>{
+checkbox.disabled=true;
+const {error}=await supabase.from("cliente_aplicaciones").upsert({
+cliente_id:clienteId,
+aplicacion_id:app.id,
+permitido:checkbox.checked
+},{onConflict:"cliente_id,aplicacion_id"});
+
+if(error){
+checkbox.checked=!checkbox.checked;
+estado.textContent="Error al guardar: "+error.message;
+}else{
+estado.textContent=checkbox.checked?
+"Autorizada para este cliente":"Bloqueada para este cliente";
+}
+checkbox.disabled=false;
+});
+
+lista.appendChild(contenedor);
+});
+}
+
+async function cargarDispositivosCliente(){
+  const clienteId=document.getElementById("clienteDispositivos").value;
+  const selector=document.getElementById("dispositivoSeleccionado");
+  const estado=document.getElementById("estadoModoDispositivo");
+  const lista=document.getElementById("listaPermisosDispositivo");
+  const toggle=document.getElementById("activarPermisosIndividuales");
+
+  selector.innerHTML='<option value="">Seleccionar TV Box</option>';
+  selector.disabled=true;
+  toggle.checked=false;
+  toggle.disabled=true;
+  estado.textContent="";
+  lista.textContent="";
+
+  if(!clienteId){estado.textContent="Selecciona un cliente primero.";return;}
+
+  const {data:dispositivos,error}=await supabase.from("dispositivos")
+    .select("id,identificador,activo,permisos_personalizados,ultimo_acceso")
+    .eq("cliente_id",clienteId)
+    .order("ultimo_acceso",{ascending:false});
+
+  if(error){estado.textContent="Error al cargar TV Box: "+error.message;return;}
+  if(!dispositivos||dispositivos.length===0){estado.textContent="Este cliente todavía no tiene TV Box activados.";return;}
+
+  dispositivos.forEach((dispositivo,index)=>{
+    const opcion=document.createElement("option");
+    opcion.value=dispositivo.id;
+    const identificador=dispositivo.identificador||"Dispositivo";
+    opcion.textContent="TV Box "+(index+1)+" — "+identificador.slice(0,12)+(identificador.length>12?"…":"")+(dispositivo.activo?"":" (bloqueado)");
+    selector.appendChild(opcion);
+  });
+
+  selector.disabled=false;
+  estado.textContent="Selecciona un TV Box para revisar sus permisos.";
+}
+
+async function cargarPermisosDispositivo(){
+  const dispositivoId=document.getElementById("dispositivoSeleccionado").value;
+  const clienteId=document.getElementById("clienteDispositivos").value;
+  const estado=document.getElementById("estadoModoDispositivo");
+  const lista=document.getElementById("listaPermisosDispositivo");
+  const toggle=document.getElementById("activarPermisosIndividuales");
+  lista.textContent="";
+  toggle.checked=false;
+  toggle.disabled=true;
+
+  if(!dispositivoId||!clienteId){estado.textContent="Selecciona un TV Box.";return;}
+
+  const {data:dispositivo,error:errorDispositivo}=await supabase.from("dispositivos")
+    .select("id,cliente_id,permisos_personalizados")
+    .eq("id",dispositivoId).eq("cliente_id",clienteId).single();
+
+  if(errorDispositivo){estado.textContent="Error al consultar el TV Box: "+errorDispositivo.message;return;}
+
+  toggle.checked=!!dispositivo.permisos_personalizados;
+  toggle.disabled=false;
+  estado.textContent=dispositivo.permisos_personalizados
+    ?"Los permisos individuales están ACTIVADOS para este TV Box."
+    :"Este TV Box usa los permisos generales del cliente.";
+
+  await mostrarAplicacionesDispositivo(dispositivoId,dispositivo.permisos_personalizados);
+}
+
+async function cambiarModoDispositivo(){
+  const dispositivoId=document.getElementById("dispositivoSeleccionado").value;
+  const clienteId=document.getElementById("clienteDispositivos").value;
+  const toggle=document.getElementById("activarPermisosIndividuales");
+  const estado=document.getElementById("estadoModoDispositivo");
+  const activar=toggle.checked;
+  toggle.disabled=true;
+  estado.textContent=activar?"Preparando permisos individuales…":"Volviendo a los permisos generales…";
+
+  if(!dispositivoId||!clienteId){
+    toggle.checked=false;
+    toggle.disabled=false;
+    estado.textContent="Selecciona un TV Box.";
+    return;
+  }
+
+  if(activar){
+    // Copy the current client permissions as the initial individual configuration.
+    const {data:apps,error:errorApps}=await supabase.from("aplicaciones")
+      .select("id").eq("activo",true);
+    if(errorApps){toggle.checked=false;toggle.disabled=false;estado.textContent="Error al cargar aplicaciones: "+errorApps.message;return;}
+
+    const {data:permisosCliente,error:errorPermisos}=await supabase.from("cliente_aplicaciones")
+      .select("aplicacion_id,permitido").eq("cliente_id",clienteId);
+    if(errorPermisos){toggle.checked=false;toggle.disabled=false;estado.textContent="Error al copiar permisos del cliente: "+errorPermisos.message;return;}
+
+    const {data:permisosExistentes,error:errorExistentes}=await supabase.from("dispositivo_aplicaciones")
+      .select("aplicacion_id").eq("dispositivo_id",dispositivoId);
+    if(errorExistentes){toggle.checked=false;toggle.disabled=false;estado.textContent="Error al revisar permisos anteriores: "+errorExistentes.message;return;}
+
+    const idsExistentes=new Set((permisosExistentes||[]).map(p=>p.aplicacion_id));
+    const filas=(apps||[]).filter(app=>!idsExistentes.has(app.id)).map(app=>{
+      const permiso=(permisosCliente||[]).find(p=>p.aplicacion_id===app.id);
+      return {dispositivo_id:dispositivoId,aplicacion_id:app.id,permitido:permiso?!!permiso.permitido:false};
+    });
+
+    if(filas.length){
+      const {error:errorGuardar}=await supabase.from("dispositivo_aplicaciones").insert(filas);
+      if(errorGuardar){toggle.checked=false;toggle.disabled=false;estado.textContent="Error al preparar permisos individuales: "+errorGuardar.message;return;}
+    }
+  }
+
+  const {error}=await supabase.from("dispositivos")
+    .update({permisos_personalizados:activar})
+    .eq("id",dispositivoId).eq("cliente_id",clienteId);
+
+  if(error){
+    toggle.checked=!activar;
+    toggle.disabled=false;
+    estado.textContent="Error al cambiar el modo: "+error.message;
+    return;
+  }
+
+  toggle.disabled=false;
+  estado.textContent=activar
+    ?"Permisos individuales ACTIVADOS. Se copiaron inicialmente los permisos generales del cliente; ahora puedes personalizarlos."
+    :"Permisos individuales desactivados. Este TV Box volvió a usar los permisos generales del cliente.";
+  await mostrarAplicacionesDispositivo(dispositivoId,activar);
+}
+
+async function mostrarAplicacionesDispositivo(dispositivoId,modoIndividual){
+  const lista=document.getElementById("listaPermisosDispositivo");
+  lista.textContent="";
+
+  const {data:apps,error:errorApps}=await supabase.from("aplicaciones")
+    .select("id,nombre,version,activo").eq("activo",true).order("nombre");
+  if(errorApps){lista.textContent="Error al cargar aplicaciones: "+errorApps.message;return;}
+  if(!apps||apps.length===0){lista.textContent="Todavía no hay aplicaciones activas en el catálogo.";return;}
+
+  if(!modoIndividual){
+    lista.textContent="Las aplicaciones se controlan desde ‘Permisos de aplicaciones por cliente’. Activa los permisos individuales para personalizar este TV Box.";
+    return;
+  }
+
+  const {data:permisos,error}=await supabase.from("dispositivo_aplicaciones")
+    .select("aplicacion_id,permitido").eq("dispositivo_id",dispositivoId);
+  if(error){lista.textContent="Error al cargar permisos individuales: "+error.message;return;}
+
+  apps.forEach(app=>{
+    const permiso=(permisos||[]).find(p=>p.aplicacion_id===app.id);
+    const autorizado=permiso?!!permiso.permitido:false;
+    const contenedor=document.createElement("div");
+    contenedor.className="aplicacion";
+    const label=document.createElement("label");
+    const checkbox=document.createElement("input");
+    checkbox.type="checkbox";
+    checkbox.checked=autorizado;
+    const texto=document.createElement("span");
+    texto.textContent=app.nombre+(app.version?" — "+app.version:"");
+    label.appendChild(checkbox);
+    label.appendChild(texto);
+    contenedor.appendChild(label);
+    const estado=document.createElement("div");
+    estado.className="estado";
+    estado.textContent=autorizado?"Autorizada en este TV Box":"Oculta en este TV Box";
+    contenedor.appendChild(estado);
+
+    checkbox.addEventListener("change",async()=>{
+      checkbox.disabled=true;
+      const nuevoValor=checkbox.checked;
+      const {error:errorGuardar}=await supabase.from("dispositivo_aplicaciones").upsert({
+        dispositivo_id:dispositivoId,
+        aplicacion_id:app.id,
+        permitido:nuevoValor
+      },{onConflict:"dispositivo_id,aplicacion_id"});
+      if(errorGuardar){
+        checkbox.checked=!nuevoValor;
+        estado.textContent="Error al guardar: "+errorGuardar.message;
+      }else{
+        estado.textContent=nuevoValor?"Autorizada en este TV Box":"Oculta en este TV Box";
+      }
+      checkbox.disabled=false;
+    });
+    lista.appendChild(contenedor);
+  });
+}
+async function cargarFormularioVenta(){
+const cliente=document.getElementById("ventaCliente");
+const apps=document.getElementById("ventaAplicaciones");
+
+const {data:clientes,error:errorClientes}=await supabase
+.from("clientes").select("id,nombre")
+.eq("activo",true).order("nombre");
+
+if(errorClientes){
+document.getElementById("mensajeVenta").textContent="Error al cargar clientes: "+errorClientes.message;
+return;
+}
+
+cliente.innerHTML='<option value="">Seleccionar cliente</option>';
+(clientes||[]).forEach(c=>{
+const op=document.createElement("option");
+op.value=c.id;
+op.textContent=c.nombre;
+cliente.appendChild(op);
+});
+
+const {data:aplicaciones,error}=await supabase
+.from("aplicaciones").select("id,nombre,version")
+.eq("activo",true).order("nombre");
+
+if(error){
+apps.textContent="Error al cargar aplicaciones: "+error.message;
+return;
+}
+
+apps.textContent="";
+
+(aplicaciones||[]).forEach(app=>{
+const label=document.createElement("label");
+const check=document.createElement("input");
+check.type="checkbox";
+check.value=app.id;
+check.className="ventaAppCheck";
+
+label.appendChild(check);
+label.appendChild(document.createTextNode(
+" "+app.nombre+(app.version?" — "+app.version:"")
+));
+apps.appendChild(label);
+apps.appendChild(document.createElement("br"));
+});
+
+if(!aplicaciones||!aplicaciones.length){
+apps.textContent="No hay aplicaciones activas.";
+}
+}
+
+async function registrarVentaPanel(){
+const clienteId=document.getElementById("ventaCliente").value;
+const monto=Number(document.getElementById("ventaMonto").value);
+const meses=Number(document.getElementById("ventaGarantia").value);
+const fecha=document.getElementById("ventaFecha").value;
+const notas=document.getElementById("ventaNotas").value.trim();
+const mensaje=document.getElementById("mensajeVenta");
+
+const aplicaciones=Array.from(
+document.querySelectorAll(".ventaAppCheck:checked")
+).map(c=>c.value);
+
+if(!clienteId){mensaje.textContent="Selecciona un cliente.";return;}
+if(!Number.isInteger(monto)||monto<0){
+mensaje.textContent="Ingresa un monto válido.";return;
+}
+if(!aplicaciones.length){
+mensaje.textContent="Selecciona al menos una aplicación.";return;
+}
+
+mensaje.textContent="Registrando venta...";
+
+const {error}=await supabase.rpc("registrar_venta",{
+p_cliente_id:clienteId,
+p_monto_total:monto,
+p_meses_garantia:meses,
+p_aplicacion_ids:aplicaciones,
+p_fecha_compra:fecha||new Date().toISOString().slice(0,10),
+p_notas:notas||null
+});
+
+if(error){
+mensaje.textContent="Error al registrar venta: "+error.message;
+return;
+}
+
+mensaje.textContent="¡Venta registrada y aplicaciones autorizadas correctamente!";
+
+document.getElementById("ventaMonto").value="";
+document.getElementById("ventaNotas").value="";
+document.querySelectorAll(".ventaAppCheck").forEach(c=>c.checked=false);
+}
+
 async function cerrarSesion(){
 await supabase.auth.signOut();
 document.getElementById("contenido").style.display="none";
