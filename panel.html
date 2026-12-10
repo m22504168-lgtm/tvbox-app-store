@@ -744,86 +744,88 @@ historial.appendChild(tarjeta) ;
 });
 }
 async function cargarHistorialVentas(){
-const historial=document.getElementById("historialVentas");
-historial.textContent="Cargando ventas...";
+    const historial = document.getElementById("historialVentas");
+    historial.textContent = "Cargando ventas...";
 
-const {data:ventas,error}=await supabase
-.from("ventas")
-.select("id,cliente_id,fecha_compra,monto_total,meses_garantia,garantia_hasta,notas")
-.order("fecha_compra",{ascending:false});
+    const { data: ventas, error } = await supabase
+        .from("ventas")
+        .select("id,cliente_id,fecha_compra,monto_total,meses_garantia,garantia_hasta,notas")
+        .order("fecha_compra", { ascending: false });
 
-if(error){
-historial.textContent="Error al cargar ventas: "+error.message;
-return;
+    if(error){
+        historial.textContent = "Error al cargar ventas: " + error.message;
+        return;
+    }
+
+    if(!ventas || ventas.length === 0){
+        historial.textContent = "Todavía no hay ventas registradas.";
+        return;
+    }
+
+    const { data: clientes, error: errorClientes } = await supabase
+        .from("clientes")
+        .select("id,nombre");
+
+    if(errorClientes){
+        historial.textContent = "Error al cargar clientes: " + errorClientes.message;
+        return;
+    }
+
+    const { data: detalles, error: errorDetalles } = await supabase
+        .from("venta_aplicaciones")
+        .select("venta_id,nombre_aplicacion");
+
+    if(errorDetalles){
+        historial.textContent = "Error al cargar aplicaciones: " + errorDetalles.message;
+        return;
+    }
+
+    historial.textContent = "";
+
+    ventas.forEach(venta => {
+        const tarjeta = document.createElement("div");
+        tarjeta.className = "aplicacion";
+
+        const cliente = clientes.find(c => c.id === venta.cliente_id);
+
+        const aplicaciones = detalles
+            .filter(d => d.venta_id === venta.id)
+            .map(d => d.nombre_aplicacion);
+
+        const titulo = document.createElement("h3");
+        titulo.textContent = "Cliente: " + (cliente ? cliente.nombre : "Cliente no encontrado");
+        tarjeta.appendChild(titulo);
+
+        const info = document.createElement("p");
+        info.textContent = "Fecha de compra: " + venta.fecha_compra;
+        tarjeta.appendChild(info);
+
+        const monto = document.createElement("p");
+        monto.textContent = "Monto pagado: $" + Number(venta.monto_total).toLocaleString("es-CL");
+        tarjeta.appendChild(monto);
+
+        const garantia = document.createElement("p");
+        garantia.textContent = "Garantía: " + venta.meses_garantia + " meses";
+        tarjeta.appendChild(garantia);
+
+        const vencimiento = document.createElement("p");
+        vencimiento.textContent = "Garantía hasta: " + (venta.garantia_hasta || "No disponible");
+        tarjeta.appendChild(vencimiento);
+
+        const apps = document.createElement("p");
+        apps.textContent = "Aplicaciones: " + (aplicaciones.length ? aplicaciones.join(", ") : "Sin detalle");
+        tarjeta.appendChild(apps);
+
+        if(venta.notas){
+            const notas = document.createElement("p");
+            notas.textContent = "Detalle: " + venta.notas;
+            tarjeta.appendChild(notas);
+        }
+
+        historial.appendChild(tarjeta);
+    });
 }
-
-if(!ventas||ventas.length===0){
-historial.textContent="Todavía no hay ventas registradas.";
-return;
-}
-
-const {data:clientes,error:errorClientes}=await supabase
-.from("clientes")
-.select("id,nombre");
-
-if(errorClientes){
-historial.textContent="Error al cargar clientes: "+errorClientes.message;
-return;
-}
-
-const {data:detalles,error:errorDetalles}=await supabase
-.from("venta_aplicaciones")
-.select("venta_id,nombre_aplicacion");
-
-if(errorDetalles){
-historial.textContent="Error al cargar aplicaciones: "+errorDetalles.message;
-return;
-}
-
-historial.textContent="";
-
-ventas.forEach(venta=>{
-const tarjeta=document.createElement("div");
-tarjeta.className="aplicacion";
-
-const cliente=clientes.find(c=>c.id===venta.cliente_id);
-const aplicaciones=detalles
-.filter(d=>d.venta_id===venta.id)
-.map(d=>d.nombre_aplicacion);
-
-const titulo=document.createElement("h3");
-titulo.textContent="Cliente: "+(cliente?cliente.nombre:"Cliente no encontrado");
-tarjeta.appendChild(titulo);
-
-const info=document.createElement("p");
-info.textContent="Fecha de compra: "+venta.fecha_compra;
-tarjeta.appendChild(info);
-
-const monto=document.createElement("p");
-monto.textContent="Monto pagado: $"+Number(venta.monto_total).toLocaleString("es-CL");
-tarjeta.appendChild(monto);
-
-const garantia=document.createElement("p");
-garantia.textContent="Garantía: "+venta.meses_garantia+" meses";
-tarjeta.appendChild(garantia);
-
-const vencimiento=document.createElement("p");
-vencimiento.textContent="Garantía hasta: "+(venta.garantia_hasta||"No disponible");
-tarjeta.appendChild(vencimiento);
-
-const apps=document.createElement("p");
-apps.textContent="Aplicaciones: "+(aplicaciones.length?aplicaciones.join(", "):"Sin detalle");
-tarjeta.appendChild(apps);
-
-if(venta.notas){
-const notas=document.createElement("p");
-notas.textContent="Detalle: "+venta.notas;
-tarjeta.appendChild(notas);
-}
-
-historial.appendChild(tarjeta);
-});
-}  
+  
 async function cerrarSesion(){
 await supabase.auth.signOut();
 document.getElementById("contenido").style.display="none";
