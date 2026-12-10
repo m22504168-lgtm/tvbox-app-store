@@ -538,28 +538,58 @@ async function cargarPermisosDispositivo(){
   const dispositivoId=document.getElementById("dispositivoSeleccionado").value;
   const clienteId=document.getElementById("clienteDispositivos").value;
   const estado=document.getElementById("estadoModoDispositivo");
+  const estadoPermisos=document.getElementById("estadoPermisosDispositivo");
   const lista=document.getElementById("listaPermisosDispositivo");
   const toggle=document.getElementById("activarPermisosIndividuales");
+  const nombre=document.getElementById("nombreDispositivo");
+  const btnGuardar=document.getElementById("btnGuardarNombreDispositivo");
+  const btnEstado=document.getElementById("btnCambiarEstadoDispositivo");
+
   lista.textContent="";
+  estadoPermisos.textContent="";
   toggle.checked=false;
   toggle.disabled=true;
+  nombre.value="";
+  nombre.disabled=true;
+  btnGuardar.disabled=true;
+  btnEstado.disabled=true;
 
-  if(!dispositivoId||!clienteId){estado.textContent="Selecciona un TV Box.";return;}
+  if(!dispositivoId||!clienteId){
+    estado.textContent="Selecciona un TV Box.";
+    return;
+  }
 
   const {data:dispositivo,error:errorDispositivo}=await supabase.from("dispositivos")
-    .select("id,cliente_id,permisos_personalizados")
-    .eq("id",dispositivoId).eq("cliente_id",clienteId).single();
+    .select("id,cliente_id,permisos_personalizados,activo,nombre_dispositivo")
+    .eq("id",dispositivoId)
+    .eq("cliente_id",clienteId)
+    .single();
 
-  if(errorDispositivo){estado.textContent="Error al consultar el TV Box: "+errorDispositivo.message;return;}
+  if(errorDispositivo){
+    estado.textContent="Error al consultar el TV Box: "+errorDispositivo.message;
+    return;
+  }
+
+  nombre.value=dispositivo.nombre_dispositivo||"";
+  nombre.disabled=false;
+  btnGuardar.disabled=false;
+  btnEstado.disabled=false;
+  btnEstado.textContent=dispositivo.activo?"BLOQUEAR TV BOX":"DESBLOQUEAR TV BOX";
+
+  estado.textContent=dispositivo.activo
+    ?"Estado del dispositivo: ACTIVO."
+    :"Estado del dispositivo: BLOQUEADO.";
 
   toggle.checked=!!dispositivo.permisos_personalizados;
   toggle.disabled=false;
-  estado.textContent=dispositivo.permisos_personalizados
+
+  estadoPermisos.textContent=dispositivo.permisos_personalizados
     ?"Los permisos individuales están ACTIVADOS para este TV Box."
     :"Este TV Box usa los permisos generales del cliente.";
 
   await mostrarAplicacionesDispositivo(dispositivoId,dispositivo.permisos_personalizados);
 }
+
 
 async function cambiarModoDispositivo(){
   const dispositivoId=document.getElementById("dispositivoSeleccionado").value;
