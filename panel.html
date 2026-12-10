@@ -126,14 +126,19 @@ Cargando aplicaciones...
 
 <button onclick="registrarVentaPanel()">REGISTRAR VENTA</button>
 
-<div id="mensajeVenta"></div>
-</div>
 <div class="tarjeta">
-<h3>Historial de ventas y garantías</h3>
-<button onclick="cargarHistorialVentas()">ACTUALIZAR HISTORIAL</button>
-<div id="historialVentas" class="mensaje">
-Cargando historial...
-</div>
+    <h3>Historial de ventas y garantías</h3>
+
+    <label for="filtroClienteHistorial">Seleccionar cliente:</label>
+    <select id="filtroClienteHistorial" onchange="cargarHistorialVentas()">
+        <option value="">Todos los clientes</option>
+    </select>
+
+    <button onclick="cargarHistorialVentas()">ACTUALIZAR HISTORIAL</button>
+
+    <div id="historialVentas" class="mensaje">
+        Cargando historial...
+    </div>
 </div>
 
 <script type="module">
@@ -664,7 +669,36 @@ document.querySelectorAll(".ventaAppCheck").forEach(c=>c.checked=false);
 
 async function cargarHistorialVentas(){
     const historial = document.getElementById("historialVentas");
-    historial.textContent = "Cargando ventas...";
+    const selector = document.getElementById("filtroClienteHistorial");
+
+    historial.textContent = "Cargando historial...";
+
+    const clienteSeleccionado = selector.value;
+
+    const { data: clientes, error: errorClientes } = await supabase
+        .from("clientes")
+        .select("id,nombre")
+        .order("nombre");
+
+    if(errorClientes){
+        historial.textContent = "Error al cargar clientes: " + errorClientes.message;
+        return;
+    }
+
+    selector.innerHTML = "";
+    const opcionTodos = document.createElement("option");
+    opcionTodos.value = "";
+    opcionTodos.textContent = "Todos los clientes";
+    selector.appendChild(opcionTodos);
+
+    clientes.forEach(cliente => {
+        const opcion = document.createElement("option");
+        opcion.value = cliente.id;
+        opcion.textContent = cliente.nombre;
+        selector.appendChild(opcion);
+    });
+
+    selector.value = clienteSeleccionado;
 
     const { data: ventas, error } = await supabase
         .from("ventas")
@@ -673,20 +707,6 @@ async function cargarHistorialVentas(){
 
     if(error){
         historial.textContent = "Error al cargar ventas: " + error.message;
-        return;
-    }
-
-    if(!ventas || ventas.length === 0){
-        historial.textContent = "Todavía no hay ventas registradas.";
-        return;
-    }
-
-    const { data: clientes, error: errorClientes } = await supabase
-        .from("clientes")
-        .select("id,nombre");
-
-    if(errorClientes){
-        historial.textContent = "Error al cargar clientes: " + errorClientes.message;
         return;
     }
 
@@ -699,9 +719,57 @@ async function cargarHistorialVentas(){
         return;
     }
 
+    const { data: dispositivos, error: errorDispositivos } = await supabase
+        .from("dispositivos")
+        .select("id,cliente_id,activo");
+
     historial.textContent = "";
 
-    ventas.forEach(venta => {
+    const clienteActual = clientes.find(c => c.id === selector.value);
+
+    if(clienteActual){
+        const tarjetaCliente = document.createElement("div");
+        tarjetaCliente.className = "aplicacion";
+
+        const tituloCliente = document.createElement("h3");
+        tituloCliente.textContent = "Información de: " + clienteActual.nombre;
+        tarjetaCliente.appendChild(tituloCliente);
+
+        const equipos = errorDispositivos ? [] :
+            dispositivos.filter(d => d.cliente_id === clienteActual.id);
+
+        const activos = equipos.filter(d => d.activo === true).length;
+
+        const infoEquipos = document.createElement("p");
+        infoEquipos.textContent = errorDispositivos
+            ? "Dispositivos: información no disponible"
+            : "TV Box registrados: " + equipos.length +
+              " | Activos: " + activos;
+
+        tarjetaCliente.appendChild(infoEquipos);
+        historial.appendChild(tarjetaCliente);
+    }
+
+    const ventasFiltradas = (ventas || []).filter(venta =>
+        !selector.value || venta.cliente_id === selector.value
+    );
+
+    if(ventasFiltradas.length === 0){
+        const mensaje = document.createElement("p");
+        mensaje.textContent = "Este cliente todavía no tiene ventas registradas.";
+        historial.appendChild(mensaje);
+        return;
+    }
+
+    function mostrarFecha(fecha){
+        if(!fecha) return "No disponible";
+        const partes = String(fecha).slice(0,10).split("-");
+        return partes.length === 3
+            ? partes[2] + "/" + partes[1] + "/" + partes[0]
+            : fecha;
+    }
+
+    ventasFiltradas.forEach(venta => {
         const tarjeta = document.createElement("div");
         tarjeta.className = "aplicacion";
 
@@ -712,27 +780,60 @@ async function cargarHistorialVentas(){
             .map(d => d.nombre_aplicacion);
 
         const titulo = document.createElement("h3");
-        titulo.textContent = "Cliente: " + (cliente ? cliente.nombre : "Cliente no encontrado");
+        titulo.textContent = "Cliente: " +
+            (cliente ? cliente.nombre : "Cliente no encontrado");
         tarjeta.appendChild(titulo);
 
         const info = document.createElement("p");
-        info.textContent = "Fecha de compra: " + venta.fecha_compra;
+        info.textContent = "Fecha de compra: " + mostrarFecha(venta.fecha_compra);
         tarjeta.appendChild(info);
 
+        const inicio = document.createElement("p");
+        inicio.textContent = "Inicio de garantía: " + mostrarFecha(venta.fecha_compra);
+        tarjeta.appendChild(inicio);
+
         const monto = document.createElement("p");
-        monto.textContent = "Monto pagado: $" + Number(venta.monto_total).toLocaleString("es-CL");
+        monto.textContent = "Monto pagado: $" +
+            Number(venta.monto_total).toLocaleString("es-CL");
         tarjeta.appendChild(monto);
 
         const garantia = document.createElement("p");
-        garantia.textContent = "Garantía: " + venta.meses_garantia + " meses";
+        garantia.textContent = "Garantía contratada: " +
+            venta.meses_garantia + " meses";
         tarjeta.appendChild(garantia);
 
         const vencimiento = document.createElement("p");
-        vencimiento.textContent = "Garantía hasta: " + (venta.garantia_hasta || "No disponible");
+        vencimiento.textContent = "Fin de garantía: " +
+            mostrarFecha(venta.garantia_hasta);
         tarjeta.appendChild(vencimiento);
 
+        if(venta.garantia_hasta){
+            const fechaFin = new Date(
+                String(venta.garantia_hasta).length === 10
+                    ? venta.garantia_hasta + "T23:59:59"
+                    : venta.garantia_hasta
+            );
+
+            const dias = Math.ceil(
+                (fechaFin.getTime() - Date.now()) / 86400000
+            );
+
+            const restante = document.createElement("p");
+
+            if(dias >= 0){
+                restante.textContent = "Tiempo restante de garantía: " +
+                    Math.floor(dias / 30) + " meses y " +
+                    (dias % 30) + " días";
+            }else{
+                restante.textContent = "Garantía vencida";
+            }
+
+            tarjeta.appendChild(restante);
+        }
+
         const apps = document.createElement("p");
-        apps.textContent = "Aplicaciones: " + (aplicaciones.length ? aplicaciones.join(", ") : "Sin detalle");
+        apps.textContent = "Aplicaciones (" + aplicaciones.length + "): " +
+            (aplicaciones.length ? aplicaciones.join(", ") : "Sin detalle");
         tarjeta.appendChild(apps);
 
         if(venta.notas){
