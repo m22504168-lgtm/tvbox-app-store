@@ -782,11 +782,28 @@ async function cargarHistorialVentas(){
         .from("dispositivos")
         .select("id,cliente_id,activo");
 
+    if(errorDispositivos){
+        historial.textContent = "Error al cargar dispositivos: " + errorDispositivos.message;
+        return;
+    }
+
+    const { data: codigos, error: errorCodigos } = await supabase
+        .from("codigos")
+        .select("cliente_id,max_dispositivos")
+        .eq("activo", true);
+
+    if(errorCodigos){
+        historial.textContent = "Error al cargar códigos: " + errorCodigos.message;
+        return;
+    }
+
     historial.textContent = "";
 
-    const clienteActual = clientes.find(c => c.id === selector.value);
+    const clientesMostrar = clientes.filter(cliente =>
+        !selector.value || cliente.id === selector.value
+    );
 
-    if(clienteActual){
+    clientesMostrar.forEach(clienteActual => {
         const tarjetaCliente = document.createElement("div");
         tarjetaCliente.className = "aplicacion";
 
@@ -794,20 +811,44 @@ async function cargarHistorialVentas(){
         tituloCliente.textContent = "Información de: " + clienteActual.nombre;
         tarjetaCliente.appendChild(tituloCliente);
 
-        const equipos = errorDispositivos ? [] :
-            dispositivos.filter(d => d.cliente_id === clienteActual.id);
+        const equipos = dispositivos.filter(d =>
+            d.cliente_id === clienteActual.id
+        );
 
         const activos = equipos.filter(d => d.activo === true).length;
 
+        const codigosCliente = codigos.filter(c =>
+            c.cliente_id === clienteActual.id
+        );
+
         const infoEquipos = document.createElement("p");
-        infoEquipos.textContent = errorDispositivos
-            ? "Dispositivos: información no disponible"
-            : "TV Box registrados: " + equipos.length +
-              " | Activos: " + activos;
+
+        if(codigosCliente.length === 1){
+            const autorizados = Number(codigosCliente[0].max_dispositivos);
+            const disponibles = Math.max(0, autorizados - equipos.length);
+
+            infoEquipos.textContent =
+                "TV Box autorizados: " + autorizados +
+                " | Registrados: " + equipos.length +
+                " | Activos: " + activos +
+                " | Cupos disponibles: " + disponibles;
+
+        }else if(codigosCliente.length > 1){
+            infoEquipos.textContent =
+                "TV Box registrados: " + equipos.length +
+                " | Activos: " + activos +
+                " | Hay varios códigos activos; revisar límite autorizado.";
+
+        }else{
+            infoEquipos.textContent =
+                "TV Box registrados: " + equipos.length +
+                " | Activos: " + activos +
+                " | Sin código activo.";
+        }
 
         tarjetaCliente.appendChild(infoEquipos);
         historial.appendChild(tarjetaCliente);
-    }
+    });
 
     const ventasFiltradas = (ventas || []).filter(venta =>
         !selector.value || venta.cliente_id === selector.value
@@ -904,6 +945,7 @@ async function cargarHistorialVentas(){
         historial.appendChild(tarjeta);
     });
 }
+
   
 async function cerrarSesion(){
 await supabase.auth.signOut();
