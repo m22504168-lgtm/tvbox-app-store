@@ -176,28 +176,44 @@ const SUPABASE_URL = "https://nriovoxboonxhcugemtm.supabase.co";
 const SUPABASE_KEY = "sb_publishable_Xz3ohGSSo6AVHd2AwnBNTQ_oHBsHj-G";
 const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
 
+
 async function verificarSesion(){
-const mensaje=document.getElementById("mensaje");
-const {data:sesion}=await supabase.auth.getSession();
-if(!sesion.session){
-mensaje.textContent="Primero debes iniciar sesión en administración.";
-return;
-}
-const {data:perfil,error}=await supabase.from("perfiles")
-.select("rol").eq("user_id",sesion.session.user.id).single();
+    const mensaje = document.getElementById("mensaje");
 
-console.log("ROL:", JSON.stringify(perfil?.rol));
-console.log("TIPO:", typeof perfil?.rol);
-console.log("IGUAL:", perfil?.rol === "admin");
+    const {data: sesion, error: errorSesion} =
+        await supabase.auth.getSession();
 
-if(error||!perfil||String(perfil.rol).trim()!=="admin"){
-    
-document.getElementById("contenido").style.display="block";
-mensaje.textContent="Acceso autorizado.";
-await cargarClientes();
-await cargarFormularioVenta(); 
-await cargarHistorialVentas();  
+    if(errorSesion || !sesion.session){
+        mensaje.textContent = "Primero debes iniciar sesión en administración.";
+        return;
+    }
+
+    const {data: perfil, error} = await supabase
+        .from("perfiles")
+        .select("rol")
+        .eq("user_id", sesion.session.user.id)
+        .single();
+
+    console.log("ROL:", JSON.stringify(perfil?.rol));
+    console.log("TIPO:", typeof perfil?.rol);
+    console.log("IGUAL:", String(perfil?.rol).trim() === "admin");
+
+    if(error || !perfil || String(perfil.rol).trim() !== "admin"){
+        mensaje.textContent = "Acceso denegado: " +
+            (error ? error.message :
+            !perfil ? "No se encontró el perfil." :
+            "El rol encontrado es: " + perfil.rol);
+        return;
+    }
+
+    document.getElementById("contenido").style.display = "block";
+    mensaje.textContent = "Acceso autorizado.";
+
+    await cargarClientes();
+    await cargarFormularioVenta();
+    await cargarHistorialVentas();
 }
+
 
   
 async function crearCliente(){
