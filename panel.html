@@ -71,22 +71,47 @@ button{border:0;background:#1685ed;color:white;font-weight:bold;cursor:pointer}
 </div>
 
 <div class="tarjeta">
-<h3>Permisos de aplicaciones por TV Box</h3>
-<p>Esta opción es individual y opcional. Si no la activas, el TV Box seguirá usando los permisos generales de su cliente.</p>
+<h3>Administrar TV Box del cliente</h3>
+
+<p>Selecciona un cliente para administrar sus dispositivos.</p>
+
 <select id="clienteDispositivos">
 <option value="">Seleccionar cliente</option>
 </select>
+
 <button onclick="cargarDispositivosCliente()">VER TV BOX DEL CLIENTE</button>
+
 <select id="dispositivoSeleccionado" onchange="cargarPermisosDispositivo()" disabled>
 <option value="">Seleccionar TV Box</option>
 </select>
+
 <div id="estadoModoDispositivo" class="mensaje"></div>
+
+<label>Nombre o ubicación del TV Box</label>
+<input id="nombreDispositivo" type="text" placeholder="Ejemplo: Living" disabled>
+
+<button id="btnGuardarNombreDispositivo" onclick="guardarNombreDispositivo()" disabled>
+GUARDAR NOMBRE
+</button>
+
+<button id="btnCambiarEstadoDispositivo" onclick="cambiarEstadoDispositivo()" disabled>
+BLOQUEAR TV BOX
+</button>
+
+<hr>
+
+<h3>Permisos de aplicaciones</h3>
+
+<div id="estadoPermisosDispositivo" class="mensaje"></div>
+
 <label style="display:flex;align-items:center;gap:12px;margin-top:14px">
 <input id="activarPermisosIndividuales" type="checkbox" style="width:22px;height:22px;margin:0" onchange="cambiarModoDispositivo()" disabled>
 <span>Activar permisos individuales para este TV Box</span>
 </label>
+
 <div id="listaPermisosDispositivo" class="mensaje"></div>
 </div>
+
 
 <div class="tarjeta">
 <h3>Clientes registrados</h3>
