@@ -184,7 +184,7 @@ mensaje.textContent="Primero debes iniciar sesión en administración.";
 return;
 }
 const {data:perfil,error}=await supabase.from("perfiles")
-.select("rol").eq("user_id",sesion.session.user.id).single();
+.select("role").eq("user_id",sesion.session.user.id).single();
 
 if(error||!perfil||perfil.rol!=="admin"){
 mensaje.textContent="Acceso denegado: " + (error ? error.message : !perfil ? "No se encontró el perfil." : "El rol encontrado es: " + perfil.rol);
