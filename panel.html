@@ -199,37 +199,93 @@ return "TVB-"+parte.slice(0,4)+"-"+parte.slice(4);
 }
 
 async function crearCodigo(){
-const clienteId=document.getElementById("clienteCodigo").value;
-const limite=Number(document.getElementById("limiteCodigo").value);
-const salida=document.getElementById("codigoGenerado");
-salida.textContent="";
+    const clienteId = document.getElementById("clienteCodigo").value;
+    const limite = Number(document.getElementById("limiteCodigo").value);
+    const salida = document.getElementById("codigoGenerado");
 
-if(!clienteId){salida.textContent="Selecciona un cliente.";return;}
-if(!Number.isInteger(limite)||limite<1){
-salida.textContent="Ingresa un límite válido.";return;
+    salida.textContent = "";
+
+    if(!clienteId){
+        salida.textContent = "Selecciona un cliente.";
+        return;
+    }
+
+    if(!Number.isInteger(limite) || limite < 1){
+        salida.textContent = "Ingresa un límite válido.";
+        return;
+    }
+
+    // Buscar códigos activos de este cliente
+    const { data: codigos, error: errorCodigos } = await supabase
+        .from("codigos")
+        .select("id,max_dispositivos")
+        .eq("cliente_id", clienteId)
+        .eq("activo", true);
+
+    if(errorCodigos){
+        salida.textContent = "Error al consultar códigos: " + errorCodigos.message;
+        return;
+    }
+
+    // Evitar modificar si existen varios códigos activos
+    if(codigos.length > 1){
+        salida.textContent =
+            "Este cliente tiene varios códigos activos. Hay que revisarlos antes de continuar.";
+        return;
+    }
+
+    // Si ya tiene un código activo, actualizar solamente el límite
+    if(codigos.length === 1){
+
+        const { error } = await supabase
+            .from("codigos")
+            .update({ max_dispositivos: limite })
+            .eq("id", codigos[0].id)
+            .eq("cliente_id", clienteId);
+
+        if(error){
+            salida.textContent = "Error al actualizar el límite: " + error.message;
+            return;
+        }
+
+        salida.textContent =
+            "LÍMITE ACTUALIZADO: " + limite +
+            " TV Box. Se conservó el código de activación existente.";
+
+        return;
+    }
+
+    // Si no tiene código activo, generar uno nuevo
+    const codigo = generarCodigo();
+
+    const bytes = new TextEncoder().encode(codigo.trim().toUpperCase());
+    const hashBuffer = await crypto.subtle.digest("SHA-256", bytes);
+    const hashArray = Array.from(new Uint8Array(hashBuffer));
+    const codigoHash = hashArray.map(
+        b => b.toString(16).padStart(2,"0")
+    ).join("");
+
+    const { error } = await supabase.from("codigos").insert({
+        codigo_hash: codigoHash,
+        cliente_id: clienteId,
+        max_dispositivos: limite,
+        activo: true
+    });
+
+    if(error){
+        salida.textContent = "Error al generar código: " + error.message;
+        return;
+    }
+
+    salida.textContent = "CÓDIGO GENERADO: " + codigo + " ";
+
+    const boton = document.createElement("button");
+    boton.textContent = "COPIAR CÓDIGO";
+    boton.onclick = () => navigator.clipboard.writeText(codigo);
+
+    salida.appendChild(boton);
 }
 
-const codigo=generarCodigo();
-const bytes=new TextEncoder().encode(codigo.trim().toUpperCase());
-const hashBuffer=await crypto.subtle.digest("SHA-256",bytes);
-const hashArray=Array.from(new Uint8Array(hashBuffer));
-const codigoHash=hashArray.map(b=>b.toString(16).padStart(2,"0")).join("");
-
-const {error}=await supabase.from("codigos").insert({
-codigo_hash:codigoHash,
-cliente_id:clienteId,
-max_dispositivos:limite,
-activo:true
-});
-
-if(error){salida.textContent="Error al generar código: "+error.message;return;}
-
-salida.textContent="CÓDIGO GENERADO: "+codigo+" ";
-const boton=document.createElement("button");
-boton.textContent="COPIAR CÓDIGO";
-boton.onclick=()=>navigator.clipboard.writeText(codigo);
-salida.appendChild(boton);
-}
 
 async function crearAplicacion(){
 const nombre=document.getElementById("appNombre").value.trim();
