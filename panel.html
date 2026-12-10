@@ -590,66 +590,92 @@ async function cargarPermisosDispositivo(){
   await mostrarAplicacionesDispositivo(dispositivoId,dispositivo.permisos_personalizados);
 }
 
-
-async function cambiarModoDispositivo(){
+async function guardarNombreDispositivo(){
   const dispositivoId=document.getElementById("dispositivoSeleccionado").value;
   const clienteId=document.getElementById("clienteDispositivos").value;
-  const toggle=document.getElementById("activarPermisosIndividuales");
+  const nombre=document.getElementById("nombreDispositivo").value.trim();
+  const boton=document.getElementById("btnGuardarNombreDispositivo");
   const estado=document.getElementById("estadoModoDispositivo");
-  const activar=toggle.checked;
-  toggle.disabled=true;
-  estado.textContent=activar?"Preparando permisos individuales…":"Volviendo a los permisos generales…";
 
   if(!dispositivoId||!clienteId){
-    toggle.checked=false;
-    toggle.disabled=false;
     estado.textContent="Selecciona un TV Box.";
     return;
   }
 
-  if(activar){
-    // Copy the current client permissions as the initial individual configuration.
-    const {data:apps,error:errorApps}=await supabase.from("aplicaciones")
-      .select("id").eq("activo",true);
-    if(errorApps){toggle.checked=false;toggle.disabled=false;estado.textContent="Error al cargar aplicaciones: "+errorApps.message;return;}
-
-    const {data:permisosCliente,error:errorPermisos}=await supabase.from("cliente_aplicaciones")
-      .select("aplicacion_id,permitido").eq("cliente_id",clienteId);
-    if(errorPermisos){toggle.checked=false;toggle.disabled=false;estado.textContent="Error al copiar permisos del cliente: "+errorPermisos.message;return;}
-
-    const {data:permisosExistentes,error:errorExistentes}=await supabase.from("dispositivo_aplicaciones")
-      .select("aplicacion_id").eq("dispositivo_id",dispositivoId);
-    if(errorExistentes){toggle.checked=false;toggle.disabled=false;estado.textContent="Error al revisar permisos anteriores: "+errorExistentes.message;return;}
-
-    const idsExistentes=new Set((permisosExistentes||[]).map(p=>p.aplicacion_id));
-    const filas=(apps||[]).filter(app=>!idsExistentes.has(app.id)).map(app=>{
-      const permiso=(permisosCliente||[]).find(p=>p.aplicacion_id===app.id);
-      return {dispositivo_id:dispositivoId,aplicacion_id:app.id,permitido:permiso?!!permiso.permitido:false};
-    });
-
-    if(filas.length){
-      const {error:errorGuardar}=await supabase.from("dispositivo_aplicaciones").insert(filas);
-      if(errorGuardar){toggle.checked=false;toggle.disabled=false;estado.textContent="Error al preparar permisos individuales: "+errorGuardar.message;return;}
-    }
-  }
+  boton.disabled=true;
+  boton.textContent="GUARDANDO...";
 
   const {error}=await supabase.from("dispositivos")
-    .update({permisos_personalizados:activar})
-    .eq("id",dispositivoId).eq("cliente_id",clienteId);
+    .update({nombre_dispositivo:nombre||null})
+    .eq("id",dispositivoId)
+    .eq("cliente_id",clienteId);
+
+  boton.disabled=false;
+  boton.textContent="GUARDAR NOMBRE";
 
   if(error){
-    toggle.checked=!activar;
-    toggle.disabled=false;
-    estado.textContent="Error al cambiar el modo: "+error.message;
+    estado.textContent="Error al guardar el nombre: "+error.message;
     return;
   }
 
-  toggle.disabled=false;
-  estado.textContent=activar
-    ?"Permisos individuales ACTIVADOS. Se copiaron inicialmente los permisos generales del cliente; ahora puedes personalizarlos."
-    :"Permisos individuales desactivados. Este TV Box volvió a usar los permisos generales del cliente.";
-  await mostrarAplicacionesDispositivo(dispositivoId,activar);
+  estado.textContent="Nombre del TV Box guardado correctamente.";
+
+  await cargarDispositivosCliente();
+  document.getElementById("dispositivoSeleccionado").value=dispositivoId;
+  await cargarPermisosDispositivo();
 }
+
+async function cambiarEstadoDispositivo(){
+  const dispositivoId=document.getElementById("dispositivoSeleccionado").value;
+  const clienteId=document.getElementById("clienteDispositivos").value;
+  const boton=document.getElementById("btnCambiarEstadoDispositivo");
+  const estado=document.getElementById("estadoModoDispositivo");
+
+  if(!dispositivoId||!clienteId){
+    estado.textContent="Selecciona un TV Box.";
+    return;
+  }
+
+  const {data:dispositivo,error:errorConsulta}=await supabase.from("dispositivos")
+    .select("activo")
+    .eq("id",dispositivoId)
+    .eq("cliente_id",clienteId)
+    .single();
+
+  if(errorConsulta){
+    estado.textContent="Error al consultar el dispositivo: "+errorConsulta.message;
+    return;
+  }
+
+  const nuevoEstado=!dispositivo.activo;
+  const accion=nuevoEstado?"desbloquear":"bloquear";
+
+  if(!confirm("¿Confirmas "+accion+" este TV Box?"))return;
+
+  boton.disabled=true;
+  boton.textContent="ACTUALIZANDO...";
+
+  const {error}=await supabase.from("dispositivos")
+    .update({activo:nuevoEstado})
+    .eq("id",dispositivoId)
+    .eq("cliente_id",clienteId);
+
+  boton.disabled=false;
+
+  if(error){
+    estado.textContent="Error al cambiar el estado: "+error.message;
+    return;
+  }
+
+  estado.textContent=nuevoEstado
+    ?"TV Box desbloqueado correctamente."
+    :"TV Box bloqueado correctamente.";
+
+  await cargarDispositivosCliente();
+  document.getElementById("dispositivoSeleccionado").value=dispositivoId;
+  await cargarPermisosDispositivo();
+}
+
 
 async function mostrarAplicacionesDispositivo(dispositivoId,modoIndividual){
   const lista=document.getElementById("listaPermisosDispositivo");
