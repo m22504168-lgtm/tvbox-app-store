@@ -665,29 +665,32 @@ async function cambiarEstadoDispositivo(){
     return;
   }
 
-  const nuevoEstado=!dispositivo.activo;
-  const accion=nuevoEstado?"desbloquear":"bloquear";
+  const accion=dispositivo.activo?"bloquear":"desbloquear";
 
   if(!confirm("¿Confirmas "+accion+" este TV Box?"))return;
 
   boton.disabled=true;
   boton.textContent="ACTUALIZANDO...";
 
-  const {error}=await supabase.from("dispositivos")
-    .update({activo:nuevoEstado})
-    .eq("id",dispositivoId)
-    .eq("cliente_id",clienteId);
+  const {data,error}=await supabase.rpc("admin_cambiar_estado_dispositivo",{
+    p_dispositivo_id:dispositivoId,
+    p_cliente_id:clienteId
+  });
 
   boton.disabled=false;
+  boton.textContent="CAMBIAR ESTADO";
 
   if(error){
     estado.textContent="Error al cambiar el estado: "+error.message;
     return;
   }
 
-  estado.textContent=nuevoEstado
-    ?"TV Box desbloqueado correctamente."
-    :"TV Box bloqueado correctamente.";
+  if(!data || !data.ok){
+    estado.textContent=data?.mensaje || "No se pudo cambiar el estado.";
+    return;
+  }
+
+  estado.textContent=data.mensaje;
 
   await cargarDispositivosCliente();
   document.getElementById("dispositivoSeleccionado").value=dispositivoId;
