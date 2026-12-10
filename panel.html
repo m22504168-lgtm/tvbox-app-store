@@ -184,10 +184,10 @@ mensaje.textContent="Primero debes iniciar sesión en administración.";
 return;
 }
 const {data:perfil,error}=await supabase.from("perfiles")
-.select("role").eq("user_id",sesion.session.user.id).single();
+.select("rol").eq("user_id",sesion.session.user.id).single();
 
 if(error||!perfil||perfil.role!=="admin"){
-mensaje.textContent="Acceso denegado: " + (error ? error.message : !perfil ? "No se encontró el perfil." : "El rol encontrado es: " + perfil.role);
+mensaje.textContent="Acceso denegado: " + (error ? error.message : !perfil ? "No se encontró el perfil." : "El rol encontrado es: " + perfil.rol);
 return;
 }
 document.getElementById("contenido").style.display="block";
