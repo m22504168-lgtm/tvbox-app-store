@@ -486,30 +486,53 @@ async function cargarDispositivosCliente(){
   selector.disabled=true;
   toggle.checked=false;
   toggle.disabled=true;
+
+  document.getElementById("nombreDispositivo").value="";
+  document.getElementById("nombreDispositivo").disabled=true;
+  document.getElementById("btnGuardarNombreDispositivo").disabled=true;
+  document.getElementById("btnCambiarEstadoDispositivo").disabled=true;
+
   estado.textContent="";
   lista.textContent="";
 
-  if(!clienteId){estado.textContent="Selecciona un cliente primero.";return;}
+  if(!clienteId){
+    estado.textContent="Selecciona un cliente primero.";
+    return;
+  }
 
   const {data:dispositivos,error}=await supabase.from("dispositivos")
-    .select("id,identificador,activo,permisos_personalizados,ultimo_acceso")
+    .select("id,identificador,activo,permisos_personalizados,ultimo_acceso,nombre_dispositivo")
     .eq("cliente_id",clienteId)
     .order("ultimo_acceso",{ascending:false});
 
-  if(error){estado.textContent="Error al cargar TV Box: "+error.message;return;}
-  if(!dispositivos||dispositivos.length===0){estado.textContent="Este cliente todavía no tiene TV Box activados.";return;}
+  if(error){
+    estado.textContent="Error al cargar TV Box: "+error.message;
+    return;
+  }
+
+  if(!dispositivos||dispositivos.length===0){
+    estado.textContent="Este cliente todavía no tiene TV Box activados.";
+    return;
+  }
 
   dispositivos.forEach((dispositivo,index)=>{
     const opcion=document.createElement("option");
     opcion.value=dispositivo.id;
+
     const identificador=dispositivo.identificador||"Dispositivo";
-    opcion.textContent="TV Box "+(index+1)+" — "+identificador.slice(0,12)+(identificador.length>12?"…":"")+(dispositivo.activo?"":" (bloqueado)");
+    const nombre=dispositivo.nombre_dispositivo||("TV Box "+(index+1));
+
+    opcion.textContent=nombre+" — "+identificador.slice(0,12)+
+      (identificador.length>12?"…":"")+
+      (dispositivo.activo?" (Activo)":" (Bloqueado)");
+
     selector.appendChild(opcion);
   });
 
   selector.disabled=false;
-  estado.textContent="Selecciona un TV Box para revisar sus permisos.";
+  estado.textContent="Selecciona un TV Box para administrarlo.";
 }
+
 
 async function cargarPermisosDispositivo(){
   const dispositivoId=document.getElementById("dispositivoSeleccionado").value;
