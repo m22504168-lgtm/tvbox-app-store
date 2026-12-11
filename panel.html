@@ -1044,7 +1044,7 @@ async function cargarHistorialVentas(){
 
         if(codigosCliente.length === 1){
             const autorizados = Number(codigosCliente[0].max_dispositivos);
-            const disponibles = Math.max(0, autorizados - equipos.length);
+            const disponibles = Math.max(0, autorizados - activos);
 
             infoEquipos.textContent =
                 "TV Box autorizados: " + autorizados +
