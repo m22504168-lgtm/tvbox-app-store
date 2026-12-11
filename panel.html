@@ -328,17 +328,33 @@ async function crearCodigo(){
             }
         });
 
-    if(errorCifrado || !resultado?.ok){
-        await supabase.from("codigos")
-            .delete()
-            .eq("id", nuevoCodigo.id);
+    
+if(errorCifrado || !resultado?.ok){
 
-        salida.textContent =
-            "No se pudo guardar el código cifrado. No se completó la generación. " +
-            (errorCifrado?.message || resultado?.error || "");
+    let detalle = resultado?.error || "";
 
-        return;
+    if(errorCifrado){
+        detalle = errorCifrado.message || "Error desconocido";
+
+        try {
+            const respuesta = errorCifrado.context;
+
+            if(respuesta && typeof respuesta.clone === "function"){
+                const cuerpo = await respuesta.clone().json();
+                detalle = cuerpo.error || JSON.stringify(cuerpo);
+            }
+        } catch(e) {}
     }
+
+    await supabase.from("codigos")
+        .delete()
+        .eq("id", nuevoCodigo.id);
+
+    salida.textContent =
+        "ERROR AL CIFRAR: " + detalle;
+
+    return;
+}
 
     salida.textContent = "CÓDIGO GENERADO: " + codigo + " ";
 
