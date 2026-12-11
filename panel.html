@@ -1100,7 +1100,12 @@ async function cargarHistorialVentas(){
                 " | Sin código activo.";
         }
 
-        tarjetaCliente.appendChild(infoEquipos);
+        if(codigosCliente.length === 1){
+    mostrarCodigoCliente(
+        codigosCliente[0].id,
+        tarjetaCliente
+    );
+}
         historial.appendChild(tarjetaCliente);
     });
 
