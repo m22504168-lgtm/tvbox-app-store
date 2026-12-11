@@ -259,11 +259,10 @@ async function crearCodigo(){
         return;
     }
 
-    const { data: codigos, error: errorCodigos } = await supabase
-        .from("codigos")
-        .select("id,max_dispositivos")
-        .eq("cliente_id", clienteId)
-        .eq("activo", true);
+   const { data: codigos, error: errorCodigos } = await supabase
+    .from("codigos")
+    .select("id,cliente_id,max_dispositivos")
+    .eq("activo", true);
 
     if(errorCodigos){
         salida.textContent = "Error al consultar códigos: " + errorCodigos.message;
