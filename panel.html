@@ -1043,7 +1043,7 @@ async function cargarHistorialVentas(){
 
     const { data: codigos, error: errorCodigos } = await supabase
         .from("codigos")
-        .select("cliente_id,max_dispositivos")
+        .select("id,cliente_id,max_dispositivos")
         .eq("activo", true);
 
     if(errorCodigos){
