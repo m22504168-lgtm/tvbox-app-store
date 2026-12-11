@@ -1221,6 +1221,78 @@ window.cambiarModoDispositivo=cambiarModoDispositivo;
 window.guardarNombreDispositivo=guardarNombreDispositivo;
 window.cambiarEstadoDispositivo=cambiarEstadoDispositivo;    
 window.cerrarSesion=cerrarSesion;
+    
+async function mostrarCodigoCliente(codigoId, contenedor){
+
+    const fila = document.createElement("div");
+    fila.style.marginTop = "10px";
+
+    const texto = document.createElement("span");
+    texto.textContent = "Código de activación: •••••••••• ";
+    fila.appendChild(texto);
+
+    const botonVer = document.createElement("button");
+    botonVer.textContent = "👁 VER";
+
+    const botonCopiar = document.createElement("button");
+    botonCopiar.textContent = "COPIAR";
+    botonCopiar.style.marginLeft = "6px";
+    botonCopiar.disabled = true;
+
+    fila.appendChild(botonVer);
+    fila.appendChild(botonCopiar);
+    contenedor.appendChild(fila);
+
+    let codigoReal = null;
+    let visible = false;
+
+    botonVer.onclick = async () => {
+
+        if(!codigoReal){
+            botonVer.disabled = true;
+            botonVer.textContent = "CARGANDO...";
+
+            const { data, error } =
+                await supabase.functions.invoke("codigo-seguro", {
+                    body: {
+                        accion: "descifrar",
+                        codigo_id: codigoId
+                    }
+                });
+
+            botonVer.disabled = false;
+            botonVer.textContent = "👁 VER";
+
+            if(error || !data?.ok){
+                texto.textContent = "Error: " +
+                    (data?.error || error?.message || "No se pudo obtener el código.");
+                return;
+            }
+
+            codigoReal = data.codigo;
+            botonCopiar.disabled = false;
+        }
+
+        visible = !visible;
+        texto.textContent = "Código de activación: " +
+            (visible ? codigoReal : "••••••••••") + " ";
+        botonVer.textContent = visible ? "🙈 OCULTAR" : "👁 VER";
+    };
+
+    botonCopiar.onclick = async () => {
+        if(!codigoReal) return;
+
+        try {
+            await navigator.clipboard.writeText(codigoReal);
+            botonCopiar.textContent = "¡COPIADO!";
+            setTimeout(() => botonCopiar.textContent = "COPIAR", 2000);
+        } catch(e) {
+            texto.textContent = "No se pudo copiar el código.";
+        }
+    };
+}
+
+    
 </script>
 </body>
 </html>
