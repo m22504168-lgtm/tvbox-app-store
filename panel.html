@@ -241,6 +241,7 @@ for(let i=0;i<8;i++)parte+=caracteres[valores[i]%caracteres.length];
 return "TVB-"+parte.slice(0,4)+"-"+parte.slice(4);
 }
 
+
 async function crearCodigo(){
     const clienteId = document.getElementById("clienteCodigo").value;
     const limite = Number(document.getElementById("limiteCodigo").value);
@@ -258,7 +259,6 @@ async function crearCodigo(){
         return;
     }
 
-    // Buscar códigos activos de este cliente
     const { data: codigos, error: errorCodigos } = await supabase
         .from("codigos")
         .select("id,max_dispositivos")
@@ -270,16 +270,12 @@ async function crearCodigo(){
         return;
     }
 
-    // Evitar modificar si existen varios códigos activos
     if(codigos.length > 1){
-        salida.textContent =
-            "Este cliente tiene varios códigos activos. Hay que revisarlos antes de continuar.";
+        salida.textContent = "Este cliente tiene varios códigos activos. Hay que revisarlos antes de continuar.";
         return;
     }
 
-    // Si ya tiene un código activo, actualizar solamente el límite
     if(codigos.length === 1){
-
         const { error } = await supabase
             .from("codigos")
             .update({ max_dispositivos: limite })
@@ -293,12 +289,11 @@ async function crearCodigo(){
 
         salida.textContent =
             "LÍMITE ACTUALIZADO: " + limite +
-            " TV Box. Se conservó el código de activación existente.";
+            " TV Box. Se conservó el código existente.";
 
         return;
     }
 
-    // Si no tiene código activo, generar uno nuevo
     const codigo = generarCodigo();
 
     const bytes = new TextEncoder().encode(codigo.trim().toUpperCase());
@@ -308,15 +303,40 @@ async function crearCodigo(){
         b => b.toString(16).padStart(2,"0")
     ).join("");
 
-    const { error } = await supabase.from("codigos").insert({
-        codigo_hash: codigoHash,
-        cliente_id: clienteId,
-        max_dispositivos: limite,
-        activo: true
-    });
+    const { data: nuevoCodigo, error } = await supabase
+        .from("codigos")
+        .insert({
+            codigo_hash: codigoHash,
+            cliente_id: clienteId,
+            max_dispositivos: limite,
+            activo: true
+        })
+        .select("id")
+        .single();
 
     if(error){
         salida.textContent = "Error al generar código: " + error.message;
+        return;
+    }
+
+    const { data: resultado, error: errorCifrado } =
+        await supabase.functions.invoke("codigo-seguro", {
+            body: {
+                accion: "cifrar",
+                codigo_id: nuevoCodigo.id,
+                codigo: codigo
+            }
+        });
+
+    if(errorCifrado || !resultado?.ok){
+        await supabase.from("codigos")
+            .delete()
+            .eq("id", nuevoCodigo.id);
+
+        salida.textContent =
+            "No se pudo guardar el código cifrado. No se completó la generación. " +
+            (errorCifrado?.message || resultado?.error || "");
+
         return;
     }
 
