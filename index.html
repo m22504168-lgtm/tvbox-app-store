@@ -64,11 +64,12 @@
   </div>
 
   <script>
+
+    
     const FUNCION_URL = "https://nriovoxboonxhcugemtm.supabase.co/functions/v1/activar-tvbox";
     const CLAVE_PUBLICA = "sb_publishable_Xz3ohGSSo6AVHd2AwnBNTQ_oHBsHj-G";
 
-   
-let identificador = localStorage.getItem("tvbox_id");
+   let identificador = localStorage.getItem("tvbox_id");
 
 if (!identificador) {
   if (window.crypto && typeof crypto.randomUUID === "function") {
@@ -80,6 +81,12 @@ if (!identificador) {
 
   localStorage.setItem("tvbox_id", identificador);
 }
+
+const pruebaID = document.createElement("p");
+pruebaID.textContent = "IDENTIFICADOR: " + identificador;
+document.body.appendChild(pruebaID);
+
+  
 
 
     async function activarDispositivo() {
