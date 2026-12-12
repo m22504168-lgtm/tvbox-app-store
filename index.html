@@ -151,15 +151,15 @@ async function cargarAplicacionesAutorizadas() {
   catalogo.textContent = "Cargando aplicaciones...";
 
   try {
+    
     const respuesta = await fetch(LISTAR_APLICACIONES_URL, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "apikey": CLAVE_PUBLICA,
-        "Authorization": "Bearer " + CLAVE_PUBLICA
-      },
-      body: JSON.stringify({ identificador })
-    });
+  method: "POST",
+  headers: {
+    "Content-Type": "application/json",
+    "apikey": CLAVE_PUBLICA
+  },
+  body: JSON.stringify({ identificador })
+});
 
     const resultado = await respuesta.json();
 
