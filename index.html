@@ -67,12 +67,20 @@
     const FUNCION_URL = "https://nriovoxboonxhcugemtm.supabase.co/functions/v1/activar-tvbox";
     const CLAVE_PUBLICA = "sb_publishable_Xz3ohGSSo6AVHd2AwnBNTQ_oHBsHj-G";
 
-   let identificador = localStorage.getItem("tvbox_id");
+   
+let identificador = localStorage.getItem("tvbox_id");
 
-    if (!identificador) {
-      identificador = crypto.randomUUID();
-      localStorage.setItem("tvbox_id", identificador);
-    }
+if (!identificador) {
+  if (window.crypto && typeof crypto.randomUUID === "function") {
+    identificador = crypto.randomUUID();
+  } else {
+    identificador = "tvbox-" + Date.now() + "-" +
+      Math.random().toString(36).substring(2, 15);
+  }
+
+  localStorage.setItem("tvbox_id", identificador);
+}
+
 
     async function activarDispositivo() {
       const codigo = document.getElementById("codigo").value.trim();
