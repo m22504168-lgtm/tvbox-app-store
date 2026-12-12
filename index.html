@@ -93,7 +93,9 @@ if (!identificador) {
       }
 
       boton.disabled = true;
-      mensaje.textContent = "Verificando código...";
+
+mensaje.textContent = "Código: " + codigo +
+  " | ID: " + (identificador || "VACÍO");
 
       try {
         const respuesta = await fetch(FUNCION_URL, {
