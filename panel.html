@@ -263,6 +263,7 @@ async function crearCodigo(){
     .from("codigos")
     .select("id,cliente_id,max_dispositivos")
     .eq("activo", true);
+    .eq("cliente_id", clienteId);
 
     if(errorCodigos){
         salida.textContent = "Error al consultar códigos: " + errorCodigos.message;
