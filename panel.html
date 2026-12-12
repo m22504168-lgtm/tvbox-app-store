@@ -262,7 +262,7 @@ async function crearCodigo(){
    const { data: codigos, error: errorCodigos } = await supabase
     .from("codigos")
     .select("id,cliente_id,max_dispositivos")
-    .eq("activo", true);
+    .eq("activo", true)
     .eq("cliente_id", clienteId);
 
     if(errorCodigos){
