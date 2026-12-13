@@ -63,80 +63,95 @@
     <div id="mensaje"></div> 
   </div>
 
-  <script>
-
-    
-    const FUNCION_URL = "https://nriovoxboonxhcugemtm.supabase.co/functions/v1/activar-tvbox";
-    const CLAVE_PUBLICA = "sb_publishable_Xz3ohGSSo6AVHd2AwnBNTQ_oHBsHj-G";
-
-   let identificador = localStorage.getItem("tvbox_id");
-
-if (!identificador) {
-  if (window.crypto && typeof crypto.randomUUID === "function") {
-    identificador = crypto.randomUUID();
-  } else {
-    identificador = "tvbox-" + Date.now() + "-" +
-      Math.random().toString(36).substring(2, 15);
-  }
-
-  localStorage.setItem("tvbox_id", identificador);
-}
-
-const pruebaID = document.createElement("p");
-pruebaID.textContent = "IDENTIFICADOR: " + identificador;
-document.body.appendChild(pruebaID);
-
   
+<script>
+const FUNCION_URL = "https://nriovoxboonxhcugemtm.supabase.co/functions/v1/activar-tvbox";
+const LISTAR_APLICACIONES_URL = "https://nriovoxboonxhcugemtm.supabase.co/functions/v1/listar-aplicaciones";
+const CLAVE_PUBLICA = "sb_publishable_Xz3ohGSSo6AVHd2AwnBNTQ_oHBsHj-G";
 
+let identificador = "";
 
-    async function activarDispositivo() {
-      const codigo = document.getElementById("codigo").value.trim();
-      const mensaje = document.getElementById("mensaje");
-      const boton = document.getElementById("activar");
+function obtenerIdentificador() {
+  // Primero intenta obtener el identificador propio de Android.
+  try {
+    if (
+      window.AndroidDevice &&
+      typeof window.AndroidDevice.obtenerIdDispositivo === "function"
+    ) {
+      const idAndroid = window.AndroidDevice.obtenerIdDispositivo();
 
-      if (!codigo) {
-        mensaje.textContent = "Ingresa tu código de activación.";
+      if (idAndroid) {
+        identificador = idAndroid;
+        localStorage.setItem("tvbox_id", identificador);
         return;
       }
-
-      boton.disabled = true;
-
-mensaje.textContent = "Código: " + codigo +
-  " | ID: " + (identificador || "VACÍO");
-
-      try {
-        const respuesta = await fetch(FUNCION_URL, {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            "apikey": CLAVE_PUBLICA
-          },
-          body: JSON.stringify({
-            codigo: codigo,
-            identificador: identificador
-          })
-        });
-
-        const resultado = await respuesta.json();
-
-        if (resultado.ok) {
-          localStorage.setItem("TVBox_activo", "true");
-          mensaje.textContent = "¡Dispositivo activado correctamente!";
-        } else {
-          mensaje.textContent = resultado.mensaje || "No se pudo activar.";
-        }
-
-      } catch (error) {
-        mensaje.textContent = "No se pudo conectar. Inténtalo nuevamente.";
-      }
-
-      boton.disabled = false;
     }
-   const LISTAR_APLICACIONES_URL = "https://nriovoxboonxhcugemtm.supabase.co/functions/v1/listar-aplicaciones";
+  } catch (error) {
+    console.error("No se pudo obtener el ID de Android:", error);
+  }
+
+  // Respaldo para cuando se abre desde un navegador normal.
+  identificador = localStorage.getItem("tvbox_id");
+
+  if (!identificador) {
+    if (window.crypto && typeof crypto.randomUUID === "function") {
+      identificador = crypto.randomUUID();
+    } else {
+      identificador = "tvbox-" + Date.now() + "-" +
+        Math.random().toString(36).substring(2, 15);
+    }
+
+    localStorage.setItem("tvbox_id", identificador);
+  }
+}
+
+obtenerIdentificador();
+
+async function activarDispositivo() {
+  const codigo = document.getElementById("codigo").value.trim();
+  const mensaje = document.getElementById("mensaje");
+  const boton = document.getElementById("activar");
+
+  if (!codigo) {
+    mensaje.textContent = "Ingresa tu código de activación.";
+    return;
+  }
+
+  boton.disabled = true;
+  mensaje.textContent = "Verificando activación...";
+
+  try {
+    const respuesta = await fetch(FUNCION_URL, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "apikey": CLAVE_PUBLICA
+      },
+      body: JSON.stringify({
+        codigo: codigo,
+        identificador: identificador
+      })
+    });
+
+    const resultado = await respuesta.json();
+
+    if (resultado.ok) {
+      localStorage.setItem("TVBox_activo", "true");
+      mensaje.textContent = "¡Dispositivo activado correctamente!";
+      cargarAplicacionesAutorizadas();
+    } else {
+      mensaje.textContent = resultado.mensaje || "No se pudo activar.";
+    }
+
+  } catch (error) {
+    console.error(error);
+    mensaje.textContent = "No se pudo conectar. Inténtalo nuevamente.";
+  }
+
+  boton.disabled = false;
+}
 
 async function cargarAplicacionesAutorizadas() {
-  const identificador = localStorage.getItem("tvbox_id");
-
   if (!identificador) return;
 
   let catalogo = document.getElementById("catalogo-autorizado");
@@ -151,15 +166,14 @@ async function cargarAplicacionesAutorizadas() {
   catalogo.textContent = "Cargando aplicaciones...";
 
   try {
-    
     const respuesta = await fetch(LISTAR_APLICACIONES_URL, {
-  method: "POST",
-  headers: {
-    "Content-Type": "application/json",
-    "apikey": CLAVE_PUBLICA
-  },
-  body: JSON.stringify({ identificador })
-});
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "apikey": CLAVE_PUBLICA
+      },
+      body: JSON.stringify({ identificador: identificador })
+    });
 
     const resultado = await respuesta.json();
 
@@ -174,12 +188,15 @@ async function cargarAplicacionesAutorizadas() {
     catalogo.appendChild(titulo);
 
     if (!resultado.aplicaciones || resultado.aplicaciones.length === 0) {
-      catalogo.appendChild(document.createTextNode("No tienes aplicaciones autorizadas."));
+      catalogo.appendChild(
+        document.createTextNode("No tienes aplicaciones autorizadas.")
+      );
       return;
     }
 
     resultado.aplicaciones.forEach((app) => {
       const elemento = document.createElement("div");
+
       const nombre = document.createElement("h3");
       nombre.textContent = app.nombre;
 
@@ -203,17 +220,20 @@ async function cargarAplicacionesAutorizadas() {
 
   } catch (error) {
     console.error(error);
-    catalogo.textContent = "No se pudieron cargar las aplicaciones. Intenta nuevamente.";
+    catalogo.textContent =
+      "No se pudieron cargar las aplicaciones. Intenta nuevamente.";
   }
 }
 
 const esperaActivacion = setInterval(() => {
-  if (localStorage.getItem("TVBox_activo") === "true" && localStorage.getItem("tvbox_id")) {
+  if (
+    localStorage.getItem("TVBox_activo") === "true" &&
+    identificador
+  ) {
     clearInterval(esperaActivacion);
     cargarAplicacionesAutorizadas();
   }
 }, 1500);
-    
-  </script>
+</script>
 </body>
 </html>
