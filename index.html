@@ -181,7 +181,9 @@ async function cargarAplicacionesAutorizadas() {
       throw new Error(resultado.error || "No se pudieron consultar las aplicaciones");
     }
 
-    catalogo.replaceChildren();
+    while (catalogo.firstChild) {
+  catalogo.removeChild(catalogo.firstChild);
+}
 
     const titulo = document.createElement("h2");
     titulo.textContent = "Mis aplicaciones autorizadas";
