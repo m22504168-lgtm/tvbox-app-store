@@ -47,6 +47,74 @@
       margin-top: 18px;
       line-height: 1.5;
     }
+    
+    /* CATÁLOGO DE APLICACIONES */
+    #catalogo-autorizado {
+      width: 92%;
+      max-width: 1100px;
+      box-sizing: border-box;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 20px;
+      text-align: center;
+      align-items: stretch;
+    }
+
+    #catalogo-autorizado h2 {
+      grid-column: 1 / -1;
+      font-size: 30px;
+      margin: 5px 0 15px;
+    }
+
+    .aplicacion {
+      background: #24354d;
+      border: 2px solid #354a65;
+      border-radius: 15px;
+      padding: 22px;
+      min-height: 125px;
+      box-sizing: border-box;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .aplicacion h3 {
+      font-size: 23px;
+      margin: 5px 0;
+    }
+
+    .aplicacion p {
+      font-size: 16px;
+      margin: 4px 0;
+      line-height: 1.4;
+    }
+
+    .aplicacion a {
+      display: inline-block;
+      background: #1685ed;
+      color: white;
+      padding: 13px 20px;
+      border-radius: 9px;
+      text-decoration: none;
+      font-weight: bold;
+      margin-top: 8px;
+    }
+
+    .aplicacion a:focus,
+    .aplicacion:focus {
+      outline: 4px solid white;
+      background-color: #304968;
+    }
+
+    @media (max-width: 600px) {
+      #catalogo-autorizado {
+        grid-template-columns: 1fr;
+        width: 94%;
+      }
+    }
+
   </style>
 </head>
 <body>
