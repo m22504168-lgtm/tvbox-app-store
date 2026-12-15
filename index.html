@@ -292,11 +292,17 @@ catalogo.textContent = "";
         estado.style.color = "#35d07f";
         elemento.appendChild(estado);
 
-        const enlace = document.createElement("a");
-        enlace.textContent = "DESCARGAR APLICACIÓN";
-        enlace.href = app.enlace_descarga;
-        enlace.rel = "noopener noreferrer";
-        elemento.appendChild(enlace);
+        const indicacion = document.createElement("p");
+indicacion.textContent = "PRESIONA OK PARA DESCARGAR";
+indicacion.style.color = "#35d07f";
+indicacion.style.fontSize = "14px";
+indicacion.style.fontWeight = "bold";
+elemento.appendChild(indicacion);
+
+const enlace = document.createElement("a");
+enlace.href = app.enlace_descarga;
+enlace.style.display = "none";
+elemento.appendChild(enlace);
       } else {
         estado.textContent = "APLICACIÓN BLOQUEADA — NO AUTORIZADA DESDE EL PANEL";
         estado.style.color = "#ff6262";
