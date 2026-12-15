@@ -305,32 +305,42 @@ catalogo.textContent = "";
       catalogo.appendChild(elemento);
     });
 
-    const tarjetas = catalogo.querySelectorAll(".aplicacion");
+   const tarjetas = catalogo.querySelectorAll(".aplicacion");
 
-    tarjetas.forEach((tarjeta, indice) => {
-      tarjeta.addEventListener("keydown", (evento) => {
-        let siguiente = indice;
+tarjetas.forEach((tarjeta, indice) => {
+  tarjeta.addEventListener("keydown", (evento) => {
+    let siguiente = indice;
 
-        if (evento.key === "ArrowRight") {
-          siguiente = Math.min(indice + 1, tarjetas.length - 1);
-        } else if (evento.key === "ArrowLeft") {
-          siguiente = Math.max(indice - 1, 0);
-        } else if (evento.key === "ArrowDown") {
-          siguiente = Math.min(indice + 2, tarjetas.length - 1);
-        } else if (evento.key === "ArrowUp") {
-          siguiente = Math.max(indice - 2, 0);
-        } else {
-          return;
-        }
+    if (evento.key === "ArrowRight") {
+      siguiente = Math.min(indice + 1, tarjetas.length - 1);
+    } else if (evento.key === "ArrowLeft") {
+      siguiente = Math.max(indice - 1, 0);
+    } else if (evento.key === "ArrowDown") {
+      siguiente = Math.min(indice + 2, tarjetas.length - 1);
+    } else if (evento.key === "ArrowUp") {
+      siguiente = Math.max(indice - 2, 0);
+    } else if (evento.key === "Enter" || evento.key === " ") {
+      evento.preventDefault();
 
-        evento.preventDefault();
-        tarjetas[siguiente].focus();
-      });
-    });
+      const enlace = tarjeta.querySelector("a");
 
-    if (tarjetas.length > 0) {
-      tarjetas[0].focus();
+      if (enlace) {
+        enlace.click();
+      }
+
+      return;
+    } else {
+      return;
     }
+
+    evento.preventDefault();
+    tarjetas[siguiente].focus();
+  });
+});
+
+if (tarjetas.length > 0) {
+  tarjetas[0].focus();
+}
 
   } catch (error) {
     console.error(error);
