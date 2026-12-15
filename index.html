@@ -206,13 +206,17 @@ async function activarDispositivo() {
 
     const resultado = await respuesta.json();
 
-    if (resultado.ok) {
-      localStorage.setItem("TVBox_activo", "true");
-      mensaje.textContent = "¡Dispositivo activado correctamente!";
-      cargarAplicacionesAutorizadas();
-    } else {
-      mensaje.textContent = resultado.mensaje || "No se pudo activar.";
-    }
+if (resultado.ok) {
+  localStorage.setItem("TVBox_activo", "true");
+  mensaje.textContent = "¡Dispositivo activado correctamente!";
+
+  document.getElementById("panel-activacion").style.display = "none";
+
+  cargarAplicacionesAutorizadas();
+
+} else {
+  mensaje.textContent = resultado.mensaje || "No se pudo activar.";
+}
 
   } catch (error) {
     console.error(error);
