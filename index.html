@@ -251,13 +251,15 @@ async function cargarAplicacionesAutorizadas() {
       body: JSON.stringify({ identificador: identificador })
     });
 
-    const resultado = await respuesta.json();
+ const resultado = await respuesta.json();
 
-    if (!respuesta.ok) {
-      throw new Error(resultado.error || "No se pudieron consultar las aplicaciones");
-    }
+if (!respuesta.ok) {
+  throw new Error(resultado.error || "No se pudieron consultar las aplicaciones");
+}
 
-    catalogo.textContent = "";
+document.getElementById("panel-activacion").style.display = "none";
+
+catalogo.textContent = "";
 
     const titulo = document.createElement("h2");
     titulo.textContent = "MI CATÁLOGO DE APLICACIONES";
