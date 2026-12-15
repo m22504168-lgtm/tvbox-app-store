@@ -275,6 +275,7 @@ catalogo.textContent = "";
     resultado.aplicaciones.forEach((app) => {
       const elemento = document.createElement("div");
       elemento.className = "aplicacion";
+      elemento.tabIndex = 0;
 
       const nombre = document.createElement("h3");
       nombre.textContent = app.nombre;
