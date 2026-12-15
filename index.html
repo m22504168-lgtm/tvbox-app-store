@@ -321,9 +321,9 @@ tarjetas.forEach((tarjeta, indice) => {
     } else if (evento.key === "ArrowLeft") {
       siguiente = Math.max(indice - 1, 0);
     } else if (evento.key === "ArrowDown") {
-      siguiente = Math.min(indice + 2, tarjetas.length - 1);
+      siguiente = Math.min(indice + 3, tarjetas.length - 1);
     } else if (evento.key === "ArrowUp") {
-      siguiente = Math.max(indice - 2, 0);
+      siguiente = Math.max(indice - 3, 0);
     } else if (evento.key === "Enter" || evento.key === " ") {
       evento.preventDefault();
 
