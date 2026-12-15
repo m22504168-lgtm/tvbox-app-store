@@ -151,6 +151,7 @@ async function activarDispositivo() {
   boton.disabled = false;
 }
 
+
 async function cargarAplicacionesAutorizadas() {
   if (!identificador) return;
 
@@ -181,39 +182,47 @@ async function cargarAplicacionesAutorizadas() {
       throw new Error(resultado.error || "No se pudieron consultar las aplicaciones");
     }
 
-    while (catalogo.firstChild) {
-  catalogo.removeChild(catalogo.firstChild);
-}
+    catalogo.textContent = "";
 
     const titulo = document.createElement("h2");
-    titulo.textContent = "Mis aplicaciones autorizadas";
+    titulo.textContent = "MI CATÁLOGO DE APLICACIONES";
     catalogo.appendChild(titulo);
 
     if (!resultado.aplicaciones || resultado.aplicaciones.length === 0) {
       catalogo.appendChild(
-        document.createTextNode("No tienes aplicaciones autorizadas.")
+        document.createTextNode("No hay aplicaciones disponibles en el catálogo.")
       );
       return;
     }
 
     resultado.aplicaciones.forEach((app) => {
       const elemento = document.createElement("div");
+      elemento.className = "aplicacion";
 
       const nombre = document.createElement("h3");
       nombre.textContent = app.nombre;
+      elemento.appendChild(nombre);
 
       const version = document.createElement("p");
       version.textContent = "Versión: " + (app.version || "No especificada");
-
-      elemento.appendChild(nombre);
       elemento.appendChild(version);
 
-      if (app.enlace_descarga) {
+      const estado = document.createElement("p");
+
+      if (app.permitido === true && app.enlace_descarga) {
+        estado.textContent = "✓ DESBLOQUEADA — DISPONIBLE PARA DESCARGAR";
+        estado.style.color = "#35d07f";
+        elemento.appendChild(estado);
+
         const enlace = document.createElement("a");
-        enlace.textContent = "Descargar aplicación";
+        enlace.textContent = "DESCARGAR APLICACIÓN";
         enlace.href = app.enlace_descarga;
         enlace.rel = "noopener noreferrer";
         elemento.appendChild(enlace);
+      } else {
+        estado.textContent = "APLICACIÓN BLOQUEADA — NO AUTORIZADA DESDE EL PANEL";
+        estado.style.color = "#ff6262";
+        elemento.appendChild(estado);
       }
 
       catalogo.appendChild(elemento);
@@ -225,6 +234,7 @@ async function cargarAplicacionesAutorizadas() {
       "No se pudieron cargar las aplicaciones. Intenta nuevamente.";
   }
 }
+
 
 const esperaActivacion = setInterval(() => {
   if (
