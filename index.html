@@ -137,6 +137,7 @@
 <script>
 const FUNCION_URL = "https://nriovoxboonxhcugemtm.supabase.co/functions/v1/activar-tvbox";
 const LISTAR_APLICACIONES_URL = "https://nriovoxboonxhcugemtm.supabase.co/functions/v1/listar-aplicaciones";
+const DESCARGAR_APLICACION_URL = "https://nriovoxboonxhcugemtm.supabase.co/functions/v1/descargar-aplicacion";
 const CLAVE_PUBLICA = "sb_publishable_Xz3ohGSSo6AVHd2AwnBNTQ_oHBsHj-G";
 
 let identificador = "";
@@ -226,6 +227,48 @@ if (resultado.ok) {
 }
 
 
+async function descargarAplicacion(aplicacionId, elemento) {
+  if (!aplicacionId || elemento.dataset.descargando === "true") return;
+
+  elemento.dataset.descargando = "true";
+  const estado = elemento.querySelector(".estado-aplicacion");
+  if (estado) estado.textContent = "Solicitando descarga segura...";
+
+  try {
+    const respuesta = await fetch(DESCARGAR_APLICACION_URL, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "apikey": CLAVE_PUBLICA
+      },
+      body: JSON.stringify({
+        identificador: identificador,
+        aplicacion_id: aplicacionId
+      })
+    });
+
+    const resultado = await respuesta.json();
+
+    if (!respuesta.ok || resultado.permitido !== true || !resultado.descarga_url) {
+      throw new Error(resultado.error || "No tienes permiso para descargar esta aplicación.");
+    }
+
+    const enlaceTemporal = document.createElement("a");
+    enlaceTemporal.href = resultado.descarga_url;
+    enlaceTemporal.style.display = "none";
+    document.body.appendChild(enlaceTemporal);
+    enlaceTemporal.click();
+    enlaceTemporal.remove();
+
+    if (estado) estado.textContent = "Descarga iniciada.";
+  } catch (error) {
+    console.error("Error al solicitar descarga:", error);
+    if (estado) estado.textContent = error.message || "No se pudo iniciar la descarga.";
+  } finally {
+    elemento.dataset.descargando = "false";
+  }
+}
+
 async function cargarAplicacionesAutorizadas() {
   if (!identificador) return;
 
@@ -275,6 +318,8 @@ catalogo.textContent = "";
       const elemento = document.createElement("div");
       elemento.className = "aplicacion";
       elemento.tabIndex = 0;
+      elemento.dataset.aplicacionId = app.id || "";
+      elemento.dataset.permitido = app.permitido === true ? "true" : "false";
 
       const nombre = document.createElement("h3");
       nombre.textContent = app.nombre;
@@ -285,8 +330,9 @@ catalogo.textContent = "";
       elemento.appendChild(version);
 
       const estado = document.createElement("p");
+      estado.className = "estado-aplicacion";
 
-      if (app.permitido === true && app.enlace_descarga) {
+      if (app.permitido === true) {
         estado.textContent = "✓ DISPONIBLE";
         estado.style.color = "#35d07f";
         elemento.appendChild(estado);
@@ -298,10 +344,7 @@ indicacion.style.fontSize = "14px";
 indicacion.style.fontWeight = "bold";
 elemento.appendChild(indicacion);
 
-const enlace = document.createElement("a");
-enlace.href = app.enlace_descarga;
-enlace.style.display = "none";
-elemento.appendChild(enlace);
+// La descarga se autoriza en el servidor al presionar OK.
       } else {
         estado.textContent = "🔒 APLICACIÓN BLOQUEADA";
         estado.style.color = "#ff6262";
@@ -327,10 +370,8 @@ tarjetas.forEach((tarjeta, indice) => {
     } else if (evento.key === "Enter" || evento.key === " ") {
       evento.preventDefault();
 
-      const enlace = tarjeta.querySelector("a");
-
-      if (enlace) {
-        enlace.click();
+      if (tarjeta.dataset.permitido === "true" && tarjeta.dataset.aplicacionId) {
+        descargarAplicacion(tarjeta.dataset.aplicacionId, tarjeta);
       }
 
       return;
