@@ -320,6 +320,7 @@ catalogo.textContent = "";
       elemento.tabIndex = 0;
       elemento.dataset.aplicacionId = app.id || "";
       elemento.dataset.permitido = app.permitido === true ? "true" : "false";
+      elemento.dataset.packageName = app.package_name || "";
 
       const nombre = document.createElement("h3");
       nombre.textContent = app.nombre;
