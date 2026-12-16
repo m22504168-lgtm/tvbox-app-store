@@ -333,6 +333,18 @@ catalogo.textContent = "";
       elemento.dataset.packageName = app.package_name || "";
 
       const nombre = document.createElement("h3");
+      const logo = document.createElement("img");
+logo.className = "logo-app";
+logo.alt = "Logo de " + (app.nombre || "aplicación");
+logo.loading = "lazy";
+
+if (app.logo_url) {
+  logo.src = app.logo_url;
+} else {
+  logo.style.display = "none";
+}
+
+elemento.appendChild(logo);
       nombre.textContent = app.nombre;
       elemento.appendChild(nombre);
 
