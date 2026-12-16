@@ -332,7 +332,6 @@ catalogo.textContent = "";
       elemento.dataset.permitido = app.permitido === true ? "true" : "false";
       elemento.dataset.packageName = app.package_name || "";
 
-      const nombre = document.createElement("h3");
       const logo = document.createElement("img");
 logo.className = "logo-app";
 logo.alt = "Logo de " + (app.nombre || "aplicación");
@@ -345,9 +344,11 @@ if (app.logo_url) {
 }
 
 elemento.appendChild(logo);
-      nombre.textContent = app.nombre;
-      elemento.appendChild(nombre);
 
+const nombre = document.createElement("h3");
+nombre.textContent = app.nombre;
+elemento.appendChild(nombre);
+      
       const version = document.createElement("p");
       version.textContent = "Versión: " + (app.version || "No especificada");
       elemento.appendChild(version);
