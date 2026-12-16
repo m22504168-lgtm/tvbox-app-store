@@ -374,36 +374,73 @@ if(errorCifrado || !resultado?.ok){
 }
 
 
+
 async function crearAplicacion(){
-const nombre=document.getElementById("appNombre").value.trim();
-const version=document.getElementById("appVersion").value.trim();
-const descripcion=document.getElementById("appDescripcion").value.trim();
-const enlace=document.getElementById("appEnlace").value.trim();
-const mensaje=document.getElementById("mensajeApp");
+  const archivo = document.getElementById("appArchivo").files[0];
+  const logo = document.getElementById("appLogo").files[0];
+  const nombre = document.getElementById("appNombre").value.trim();
+  const version = document.getElementById("appVersion").value.trim();
+  const descripcion = document.getElementById("appDescripcion").value.trim();
+  const mensaje = document.getElementById("mensajeApp");
 
-if(!nombre||!enlace){mensaje.textContent="Completa el nombre y el enlace de descarga.";return;}
+  if (!archivo || !logo || !nombre) {
+    mensaje.textContent = "Selecciona el APK, el logo y escribe el nombre.";
+    return;
+  }
 
-try{new URL(enlace);}catch(e){
-mensaje.textContent="El enlace no parece válido.";return;
+  try {
+    mensaje.textContent = "Preparando subida...";
+
+    const { data: { session }, error: sessionError } =
+      await supabase.auth.getSession();
+
+    if (sessionError || !session?.access_token) {
+      mensaje.textContent = "Tu sesión ha caducado. Ingresa nuevamente.";
+      return;
+    }
+
+    const formData = new FormData();
+    formData.append("archivo", archivo);
+    formData.append("logo", logo);
+    formData.append("nombre", nombre);
+    formData.append("version", version);
+    formData.append("descripcion", descripcion);
+
+    const response = await fetch(
+      `${SUPABASE_URL}/functions/v1/subir-aplicacion`,
+      {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${session.access_token}`,
+          apikey: SUPABASE_KEY
+        },
+        body: formData
+      }
+    );
+
+    const resultado = await response.json();
+
+    if (!response.ok || !resultado.correcto) {
+      mensaje.textContent = resultado.error || "No se pudo subir la aplicación.";
+      return;
+    }
+
+    mensaje.textContent = "Aplicación subida correctamente.";
+
+    document.getElementById("appArchivo").value = "";
+    document.getElementById("appLogo").value = "";
+    document.getElementById("appNombre").value = "";
+    document.getElementById("appVersion").value = "";
+    document.getElementById("appDescripcion").value = "";
+
+    await cargarPermisos();
+
+  } catch (error) {
+    console.error(error);
+    mensaje.textContent = "Error al subir la aplicación.";
+  }
 }
 
-const {error}=await supabase.from("aplicaciones").insert({
-nombre,
-version:version||null,
-descripcion:descripcion||null,
-enlace_descarga:enlace,
-activo:true
-});
-
-if(error){mensaje.textContent="Error al agregar aplicación: "+error.message;return;}
-
-mensaje.textContent="Aplicación agregada correctamente.";
-document.getElementById("appNombre").value="";
-document.getElementById("appVersion").value="";
-document.getElementById("appDescripcion").value="";
-document.getElementById("appEnlace").value="";
-await cargarPermisos();
-}
 
 async function cargarClientes(){
 const {data,error}=await supabase.from("clientes")
