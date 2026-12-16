@@ -260,7 +260,7 @@ async function descargarAplicacion(aplicacionId, elemento) {
     enlaceTemporal.click();
     enlaceTemporal.remove();
 
-    if (estado) estado.textContent = "Descarga iniciada.";
+    if (estado) estado.textContent = "⬇ DESCARGA INICIADA";
   } catch (error) {
     console.error("Error al solicitar descarga:", error);
     if (estado) estado.textContent = error.message || "No se pudo iniciar la descarga.";
