@@ -333,24 +333,42 @@ catalogo.textContent = "";
       const estado = document.createElement("p");
       estado.className = "estado-aplicacion";
 
-      if (app.permitido === true) {
-        estado.textContent = "✓ DISPONIBLE";
-        estado.style.color = "#35d07f";
-        elemento.appendChild(estado);
+      const paquete = elemento.dataset.packageName;
+let instalada = false;
 
-        const indicacion = document.createElement("p");
-indicacion.textContent = "PRESIONA OK PARA DESCARGAR";
-indicacion.style.color = "#35d07f";
-indicacion.style.fontSize = "14px";
-indicacion.style.fontWeight = "bold";
-elemento.appendChild(indicacion);
+try {
+  instalada = Boolean(
+    paquete &&
+    window.AndroidDevice &&
+    typeof window.AndroidDevice.estaInstalada === "function" &&
+    window.AndroidDevice.estaInstalada(paquete)
+  );
+} catch (error) {
+  console.error("No se pudo comprobar la instalación:", error);
+}
 
-// La descarga se autoriza en el servidor al presionar OK.
-      } else {
-        estado.textContent = "🔒 APLICACIÓN BLOQUEADA";
-        estado.style.color = "#ff6262";
-        elemento.appendChild(estado);
-      }
+if (app.permitido !== true) {
+  estado.textContent = "🔒 APLICACIÓN BLOQUEADA";
+  estado.style.color = "#ff6262";
+  elemento.appendChild(estado);
+
+} else if (instalada) {
+  estado.textContent = "✓ APLICACIÓN INSTALADA";
+  estado.style.color = "#35d07f";
+  elemento.appendChild(estado);
+
+} else {
+  estado.textContent = "✓ DISPONIBLE";
+  estado.style.color = "#35d07f";
+  elemento.appendChild(estado);
+
+  const indicacion = document.createElement("p");
+  indicacion.textContent = "PRESIONA OK PARA DESCARGAR";
+  indicacion.style.color = "#35d07f";
+  indicacion.style.fontSize = "14px";
+  indicacion.style.fontWeight = "bold";
+  elemento.appendChild(indicacion);
+}
       catalogo.appendChild(elemento);
     });
 
