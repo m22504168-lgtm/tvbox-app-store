@@ -51,13 +51,21 @@ button{border:0;background:#1685ed;color:white;font-weight:bold;cursor:pointer}
 </div>
 
 <div class="tarjeta">
-<h3>Agregar aplicación al catálogo</h3>
-<input id="appNombre" placeholder="Nombre de la aplicación">
-<input id="appVersion" placeholder="Versión (opcional)">
-<input id="appDescripcion" placeholder="Descripción (opcional)">
-<input id="appEnlace" type="url" placeholder="Enlace de descarga del APK">
-<button onclick="crearAplicacion()">AGREGAR APLICACIÓN</button>
-<div id="mensajeApp" class="mensaje"></div>
+  <h3>Agregar aplicación al catálogo</h3>
+
+  <label>Archivo APK</label>
+  <input id="appArchivo" type="file" accept=".apk,application/vnd.android.package-archive">
+
+  <label>Logo de la aplicación (provisional)</label>
+  <input id="appLogo" type="file" accept="image/png,image/jpeg,image/webp">
+
+  <input id="appNombre" placeholder="Nombre de la aplicación">
+  <input id="appVersion" placeholder="Versión (opcional)">
+  <input id="appDescripcion" placeholder="Descripción (opcional)">
+
+  <button onclick="crearAplicacion()">SUBIR APLICACIÓN</button>
+
+  <div id="mensajeApp" class="mensaje"></div>
 </div>
 
 <div class="tarjeta">
