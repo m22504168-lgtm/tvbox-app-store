@@ -373,35 +373,53 @@ if(errorCifrado || !resultado?.ok){
     salida.appendChild(boton);
 }
 
+
 async function crearAplicacion(){
   const archivo = document.getElementById("appArchivo").files[0];
   const logo = document.getElementById("appLogo").files[0];
-  const nombre = document.getElementById("appNombre").value.trim();
-  const version = document.getElementById("appVersion").value.trim();
+  const campoNombre = document.getElementById("appNombre");
+  const campoVersion = document.getElementById("appVersion");
   const descripcion = document.getElementById("appDescripcion").value.trim();
   const mensaje = document.getElementById("mensajeApp");
 
-  if (!archivo || !logo || !nombre) {
-    mensaje.textContent = "Selecciona el APK, el logo y escribe el nombre.";
+  if (!archivo || !logo) {
+    mensaje.textContent = "Selecciona el APK y el logo.";
     return;
   }
 
   if (typeof AppInfoParser === "undefined") {
-  mensaje.textContent = "No se pudo cargar el lector de APK.";
-  return;
-}
+    mensaje.textContent = "No se pudo cargar el lector de APK.";
+    return;
+  }
 
-mensaje.textContent = "Lector de APK cargado correctamente.";
-  
   try {
+    mensaje.textContent = "Analizando APK...";
 
     const parser = new AppInfoParser(archivo);
-const resultadoAPK = await parser.parse();
+    const resultadoAPK = await parser.parse();
+
     console.log("INFORMACIÓN DEL APK:", resultadoAPK);
-    console.log("NOMBRE:", resultadoAPK.application?.label);
-console.log("PAQUETE:", resultadoAPK.package);
-console.log("VERSIÓN:", resultadoAPK.versionName);
-    
+
+    const nombreAPK = resultadoAPK.application?.label;
+    const paqueteAPK = resultadoAPK.package;
+    const versionAPK = resultadoAPK.versionName;
+
+    console.log("NOMBRE:", nombreAPK);
+    console.log("PAQUETE:", paqueteAPK);
+    console.log("VERSIÓN:", versionAPK);
+
+    const nombre = String(nombreAPK || campoNombre.value).trim();
+    const version = String(versionAPK || campoVersion.value).trim();
+    const packageName = String(paqueteAPK || "").trim();
+
+    if (!nombre || !packageName) {
+      mensaje.textContent = "No se pudo detectar el nombre o paquete del APK.";
+      return;
+    }
+
+    campoNombre.value = nombre;
+    campoVersion.value = version;
+
     mensaje.textContent = "Preparando subida...";
 
     const { data: { session }, error: sessionError } =
@@ -411,12 +429,13 @@ console.log("VERSIÓN:", resultadoAPK.versionName);
       mensaje.textContent = "Tu sesión ha caducado. Ingresa nuevamente.";
       return;
     }
-    
+
     const formData = new FormData();
     formData.append("archivo", archivo);
     formData.append("logo", logo);
     formData.append("nombre", nombre);
     formData.append("version", version);
+    formData.append("package_name", packageName);
     formData.append("descripcion", descripcion);
 
     const response = await fetch(
@@ -442,8 +461,8 @@ console.log("VERSIÓN:", resultadoAPK.versionName);
 
     document.getElementById("appArchivo").value = "";
     document.getElementById("appLogo").value = "";
-    document.getElementById("appNombre").value = "";
-    document.getElementById("appVersion").value = "";
+    campoNombre.value = "";
+    campoVersion.value = "";
     document.getElementById("appDescripcion").value = "";
 
     await cargarPermisos();
