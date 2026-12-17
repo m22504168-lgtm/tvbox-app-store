@@ -70,6 +70,15 @@ button{border:0;background:#1685ed;color:white;font-weight:bold;cursor:pointer}
 </div>
 
 <div class="tarjeta">
+  <h3>Administrar aplicaciones del catálogo</h3>
+  <p>Desde aquí puedes eliminar completamente aplicaciones antiguas.</p>
+  <button onclick="cargarCatalogoAplicaciones()">
+    ACTUALIZAR LISTA
+  </button>
+  <div id="listaCatalogoAplicaciones"></div>
+</div>
+  
+<div class="tarjeta">
 <h3>Permisos de aplicaciones por cliente</h3>
 <p>Selecciona un cliente para administrar qué aplicaciones puede descargar.</p>
 <select id="clientePermisos">
