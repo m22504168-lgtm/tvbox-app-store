@@ -615,6 +615,100 @@ lista.appendChild(contenedor);
 });
 }
 
+
+async function cargarCatalogoAplicaciones(){
+  const lista = document.getElementById("listaCatalogoAplicaciones");
+  lista.textContent = "Cargando aplicaciones...";
+
+  const {data:apps,error} = await supabase
+    .from("aplicaciones")
+    .select("id,nombre,version,activo")
+    .order("nombre");
+
+  if(error){
+    lista.textContent = "Error al cargar: " + error.message;
+    return;
+  }
+
+  lista.textContent = "";
+
+  if(!apps || apps.length === 0){
+    lista.textContent = "No hay aplicaciones registradas.";
+    return;
+  }
+
+  apps.forEach(app => {
+    const contenedor = document.createElement("div");
+    contenedor.className = "aplicacion";
+
+    const nombre = document.createElement("div");
+    nombre.textContent = app.nombre + (app.version ? " — " + app.version : "");
+
+    const estado = document.createElement("div");
+    estado.className = "estado";
+    estado.textContent = app.activo ? "Visible en catálogo" : "Retirada del catálogo";
+
+    const boton = document.createElement("button");
+    boton.textContent = "ELIMINAR COMPLETAMENTE";
+    boton.style.background = "#b42318";
+
+    boton.addEventListener("click", async () => {
+      const confirmar = confirm(
+        "¿Eliminar COMPLETAMENTE " + app.nombre + "?\n\nSe borrarán sus permisos, versiones relacionadas y archivos APK y logo. El historial de ventas conservará sus registros, pero perderá la referencia a esta aplicación.\n\nEsta acción no se puede deshacer."
+      );
+
+      if(!confirmar) return;
+
+      boton.disabled = true;
+      boton.textContent = "ELIMINANDO...";
+
+      try {
+        const {data:{session},error:sessionError} =
+          await supabase.auth.getSession();
+
+        if(sessionError || !session?.access_token){
+          throw new Error("Tu sesión ha caducado. Ingresa nuevamente.");
+        }
+
+        const response = await fetch(
+          `${SUPABASE_URL}/functions/v1/eliminar-aplicacion`,
+          {
+            method: "POST",
+            headers: {
+              Authorization: `Bearer ${session.access_token}`,
+              apikey: SUPABASE_KEY,
+              "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+              aplicacion_id: app.id
+            })
+          }
+        );
+
+        const resultado = await response.json();
+
+        if(!response.ok || !resultado.correcto){
+          throw new Error(resultado.error || "No se pudo eliminar.");
+        }
+
+        alert("Aplicación eliminada correctamente.");
+        await cargarCatalogoAplicaciones();
+
+      } catch(error) {
+        alert(error.message);
+        boton.disabled = false;
+        boton.textContent = "ELIMINAR COMPLETAMENTE";
+      }
+    });
+
+    contenedor.appendChild(nombre);
+    contenedor.appendChild(estado);
+    contenedor.appendChild(boton);
+    lista.appendChild(contenedor);
+  });
+}
+  
+
 async function cargarDispositivosCliente(){
   const clienteId=document.getElementById("clienteDispositivos").value;
   const selector=document.getElementById("dispositivoSeleccionado");
