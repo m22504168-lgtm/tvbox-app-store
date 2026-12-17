@@ -397,7 +397,7 @@ mensaje.textContent = "Lector de APK cargado correctamente.";
 
     const parser = new AppInfoParser(archivo);
 const resultadoAPK = await parser.parse();
-    console.log("INFORMACIÓN DEL APK:", parser);
+    console.log("INFORMACIÓN DEL APK:", resultadoAPK);
     
     mensaje.textContent = "Preparando subida...";
 
