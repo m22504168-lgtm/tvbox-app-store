@@ -223,8 +223,6 @@ async function verificarSesion(){
     await cargarHistorialVentas();
 }
 
-
-  
 async function crearCliente(){
 const nombre=document.getElementById("nombre").value.trim();
 const mensaje=document.getElementById("mensaje");
@@ -375,8 +373,6 @@ if(errorCifrado || !resultado?.ok){
     salida.appendChild(boton);
 }
 
-
-
 async function crearAplicacion(){
   const archivo = document.getElementById("appArchivo").files[0];
   const logo = document.getElementById("appLogo").files[0];
@@ -398,6 +394,10 @@ async function crearAplicacion(){
 mensaje.textContent = "Lector de APK cargado correctamente.";
   
   try {
+
+    const parser = await AppInfoParser.parse(archivo);
+    console.log("INFORMACIÓN DEL APK:", parser);
+    
     mensaje.textContent = "Preparando subida...";
 
     const { data: { session }, error: sessionError } =
@@ -881,7 +881,6 @@ async function cambiarModoDispositivo(){
   await mostrarAplicacionesDispositivo(dispositivoId,activar);
 }
     
-
 async function mostrarAplicacionesDispositivo(dispositivoId,modoIndividual){
   const lista=document.getElementById("listaPermisosDispositivo");
   lista.textContent="";
