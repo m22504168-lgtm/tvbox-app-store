@@ -346,6 +346,7 @@ if(errorCifrado || !resultado?.ok){
         detalle = errorCifrado.message || "Error desconocido";
 
         try {
+          
             const respuesta = errorCifrado.context;
 
             if(respuesta && typeof respuesta.clone === "function"){
