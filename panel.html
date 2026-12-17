@@ -390,6 +390,13 @@ async function crearAplicacion(){
     return;
   }
 
+  if (typeof AppInfoParser === "undefined") {
+  mensaje.textContent = "No se pudo cargar el lector de APK.";
+  return;
+}
+
+mensaje.textContent = "Lector de APK cargado correctamente.";
+  
   try {
     mensaje.textContent = "Preparando subida...";
 
